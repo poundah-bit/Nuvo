@@ -20,7 +20,7 @@ Stifteingabe.
 
 | Tabelle    | Inhalt |
 |------------|--------|
-| `zug`      | Einheit auf dem Gleis: Art Z (Zug), RAbt (Rangierabteilung) oder Wg (abgestellte Wagen); Nummer (1–99999, je Art eindeutig, Pflicht bei Z und RAbt); Richtung ←/→ (bezogen aufs Gleisbild, nicht bei Wg), bei Z mit optionalem Ziel-Kürzel (→XPWG, BNY←); Bezeichnung als Präfix (Z: Bauz, Sperrf, Lz; RAbt: RAbt, Rf; frei); Wg: Anzahl und/oder Länge in m, bei Schadwagen Wagennummer und Abstellzeitpunkt; Zusatzinfo (z. B. „aus Z47508“) als Bemerkung; Besonderheiten (auSend, KV, LÜ A/B/C/D; LÜ B/C/D mit rotem Rahmen), Bemerkung |
+| `zug`      | Einheit auf dem Gleis: Art Z (Zug), RAbt (Rangierabteilung) oder Wg (abgestellte Wagen); Nummer (1–99999, je Art eindeutig, Pflicht bei Z und RAbt); Richtung ←/→ (bezogen aufs Gleisbild, nicht bei Wg), bei Z mit optionalem Ziel-Kürzel (→XPWG, BNY←); Bezeichnung als Präfix (Z: Bauz, Sperrf, Lz; RAbt: RAbt, Rf; frei); Wg: Anzahl und/oder Länge in m, bei Schadwagen Wagennummer und Abstellzeitpunkt; Zusatzinfo (z. B. „aus Z47508“) als Bemerkung; aktueller Standort (Gleis); künftige Nummer „wird Z 55509 ab BHG“ und frühere Nummern; Besonderheiten (auSend, KV, LÜ A/B/C/D; LÜ B/C/D mit rotem Rahmen), Bemerkung |
 | `halt`     | Zug × Bahnhof: Gleis (optional), Reihenfolge im Laufweg, Durchfahrt, Lokwechsel/Personalwechsel/Pause je mit Dauer in Minuten, Uhrzeit für Personalwechsel und Pause (bekannt oder „geschätzt“), neue Zugnummer ab diesem Bahnhof, Bemerkung |
 | `bahnhof`  | Name und/oder Kürzel (2–4 Buchstaben, optional -Ziffer, z. B. DG, BHG, BHWX-1), Infos, aktuelle Besonderheiten. Höchstens 5 je Arbeitsplatz |
 | `gleis`    | Bahnhof, Gleisnummer (1–999, je Bahnhof eindeutig), Bemerkung, Lage im schematischen Gleisbild (Spalte links/Mitte/rechts, Zeile 1–14) |
@@ -36,6 +36,13 @@ im Archiv abgelegt und bleibt unter „Archiv“ lesbar, z. B. für Notizen, die
 im neuen Stand fehlen. Archivierte Stände werden nach 30 Tagen automatisch
 gelöscht (beim App-Start, nach jeder Übergabe und beim Öffnen des Archivs). Das läuft in einer Transaktion: schlägt der Import
 fehl, bleibt alles beim Alten.
+
+**Verschieben / Nummernwechsel:** `ZugInfoRepository.verschiebe(zugId, gleisId)`
+setzt den Standort (auch in einen anderen Bahnhof). Hat der Zug einen
+„wird“-Hinweis für den Zielbahnhof, wechselt die Nummer; die alte bleibt in
+`vorherigeNummern` („war Z 60415“). `macheRueckgaengig` stellt den Zustand
+vorher wieder her. Drag & Drop kommt mit dem Gleisbild; bis dahin gibt es in
+der Zug-Detailansicht einen Knopf zum Verschieben.
 
 Löschen eines Bahnhofs oder Zuges löscht abhängige Gleise, Halte und
 Sperrungen mit.

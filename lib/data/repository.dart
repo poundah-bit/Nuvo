@@ -210,6 +210,14 @@ class ZugInfoRepository extends ChangeNotifier {
     if (z.nummer != null && !Grenzen.istGueltigeZugnummer(z.nummer)) {
       throw DatenFehler('Nummer muss zwischen 1 und 99999 liegen');
     }
+    if (z.wirdNummer != null) {
+      if (!Grenzen.istGueltigeZugnummer(z.wirdNummer)) {
+        throw DatenFehler('Künftige Nummer muss zwischen 1 und 99999 liegen');
+      }
+      if (z.wirdAbBahnhofId == null) {
+        throw DatenFehler('Bitte den Bahnhof für die neue Nummer wählen');
+      }
+    }
     if (z.ziel.isNotEmpty && !Grenzen.istGueltigesKuerzel(z.ziel)) {
       throw DatenFehler('Ziel: Kürzel wie XPWG oder BHWX-1');
     }
@@ -226,6 +234,80 @@ class ZugInfoRepository extends ChangeNotifier {
     final id = await _speichere('zug', z.id, z.toMap());
     notifyListeners();
     return id;
+  }
+
+  /// Verschiebt einen Zug (oder RAbt/Wg) auf ein anderes Gleis, auch in
+  /// einen anderen Bahnhof (Drag & Drop). [gleisId] null = kein Standort.
+  ///
+  /// Hat der Zug einen "wird"-Hinweis für den Zielbahnhof, wechselt die
+  /// Nummer; die alte kommt in [Zug.vorherigeNummern].
+  /// Gibt den Zustand vorher zurück, für [macheRueckgaengig].
+  Future<Zug> verschiebe(int zugId, int? gleisId) async {
+    late Zug vorher;
+    await _db.transaction((txn) async {
+      final rows = await txn.query('zug', where: 'id = ?', whereArgs: [zugId]);
+      if (rows.isEmpty) throw DatenFehler('Eintrag nicht gefunden');
+      vorher = Zug.fromMap(rows.first);
+      int? bahnhofId;
+      if (gleisId != null) {
+        final g = await txn.query(
+          'gleis',
+          where: 'id = ?',
+          whereArgs: [gleisId],
+        );
+        if (g.isEmpty) throw DatenFehler('Gleis nicht gefunden');
+        bahnhofId = g.first['bahnhof_id'] as int;
+      }
+      final werte = <String, Object?>{'gleis_id': gleisId};
+      final neu = vorher.wirdNummer;
+      if (neu != null &&
+          bahnhofId != null &&
+          vorher.wirdAbBahnhofId == bahnhofId) {
+        final belegt = await txn.query(
+          'zug',
+          where: 'art = ? AND nummer = ? AND id != ?',
+          whereArgs: [vorher.art.code, neu, zugId],
+        );
+        if (belegt.isNotEmpty) {
+          throw DatenFehler(
+            'Nummer $neu ist schon vergeben, Wechsel nicht möglich',
+          );
+        }
+        werte.addAll({
+          'nummer': neu,
+          'wird_nummer': null,
+          'wird_ab_bahnhof_id': null,
+          'vorherige_nummern': [
+            ...vorher.vorherigeNummern,
+            ?vorher.nummer,
+          ].join(','),
+        });
+      }
+      await txn.update('zug', werte, where: 'id = ?', whereArgs: [zugId]);
+    });
+    notifyListeners();
+    return vorher;
+  }
+
+  /// Stellt einen Zug genau so wieder her, wie [verschiebe] ihn vorher
+  /// zurückgegeben hat (Rückgängig).
+  Future<void> macheRueckgaengig(Zug vorher) async {
+    final werte = vorher.toMap()..remove('id');
+    await _db.update('zug', werte, where: 'id = ?', whereArgs: [vorher.id]);
+    notifyListeners();
+  }
+
+  /// Einträge, die gerade auf einem Gleis eines Bahnhofs stehen.
+  Future<List<Zug>> zuegeImBahnhof(int bahnhofId) async {
+    final rows = await _db.rawQuery(
+      '''
+      SELECT z.* FROM zug z JOIN gleis g ON g.id = z.gleis_id
+      WHERE g.bahnhof_id = ?
+      ORDER BY g.nummer, z.id
+      ''',
+      [bahnhofId],
+    );
+    return rows.map(Zug.fromMap).toList();
   }
 
   Future<void> loescheZug(int id) async {

@@ -349,4 +349,24 @@ void main() {
       expect(Einheitsart.zug.gattungen, contains('Lz'));
     });
   });
+
+  group('Nummernwechsel', () {
+    test('wird-Hinweis und frühere Nummern überstehen die Map-Rundreise', () {
+      const z = Zug(
+        id: 1,
+        nummer: 55509,
+        gleisId: 4,
+        wirdNummer: 55511,
+        wirdAbBahnhofId: 2,
+        vorherigeNummern: [60415],
+      );
+      final z2 = Zug.fromMap(z.toMap());
+      expect(z2.gleisId, 4);
+      expect(z2.wirdNummer, 55511);
+      expect(z2.wirdAbBahnhofId, 2);
+      expect(z2.vorherigeNummern, [60415]);
+      expect(z2.warText, 'war Z 60415');
+      expect(const Zug(nummer: 1).warText, '');
+    });
+  });
 }

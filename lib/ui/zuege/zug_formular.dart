@@ -38,6 +38,20 @@ class _ZugFormularState extends State<ZugFormular> {
     text: widget.zug?.wagennummer ?? '',
   );
   late DateTime? _abgestelltAm = widget.zug?.abgestelltAm;
+  late final _wirdNummer = TextEditingController(
+    text: widget.zug?.wirdNummer?.toString() ?? '',
+  );
+  late int? _wirdAbBahnhofId = widget.zug?.wirdAbBahnhofId;
+  List<Bahnhof> _bahnhoefe = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final liste = await RepoScope.of(context).bahnhoefe();
+      if (mounted) setState(() => _bahnhoefe = liste);
+    });
+  }
   late final Set<Besonderheit> _besonderheiten = {
     ...?widget.zug?.besonderheiten,
   };
@@ -52,6 +66,7 @@ class _ZugFormularState extends State<ZugFormular> {
     _anzahl.dispose();
     _laenge.dispose();
     _wagennummer.dispose();
+    _wirdNummer.dispose();
     super.dispose();
   }
 
@@ -91,8 +106,14 @@ class _ZugFormularState extends State<ZugFormular> {
     setState(() => _speichert = true);
     final repo = RepoScope.of(context);
     final istWagen = _art == Einheitsart.wagen;
+    final wird = istWagen ? null : int.tryParse(_wirdNummer.text.trim());
+    final alt = widget.zug;
     final zug = Zug(
-      id: widget.zug?.id,
+      id: alt?.id,
+      gleisId: alt?.gleisId,
+      vorherigeNummern: alt?.vorherigeNummern ?? const [],
+      wirdNummer: wird,
+      wirdAbBahnhofId: wird == null ? null : _wirdAbBahnhofId,
       art: _art,
       nummer: int.tryParse(_nummer.text.trim()),
       richtung: _art.hatRichtung ? _richtung : null,
@@ -118,6 +139,7 @@ class _ZugFormularState extends State<ZugFormular> {
   @override
   Widget build(BuildContext context) {
     final ueberschrift = Theme.of(context).textTheme.titleMedium;
+    final alt = widget.zug;
     return FormularSeite(
       titel: widget.zug == null ? 'Neu anlegen' : widget.zug!.anzeige,
       formKey: _form,
@@ -170,6 +192,44 @@ class _ZugFormularState extends State<ZugFormular> {
             ],
           ),
         ],
+        if (_art != Einheitsart.wagen)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 240,
+                child: ZahlFeld(
+                  controller: _wirdNummer,
+                  label: 'wird ${_art.code} … (optional)',
+                  maxStellen: 5,
+                  validator: (v) => Pruefe.zugnummer(v, pflicht: false),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: DropdownButtonFormField<int>(
+                  key: ValueKey('wird-ab-${_bahnhoefe.length}'),
+                  initialValue: _bahnhoefe.any((b) => b.id == _wirdAbBahnhofId)
+                      ? _wirdAbBahnhofId
+                      : null,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'ab Bahnhof'),
+                  items: [
+                    for (final b in _bahnhoefe)
+                      DropdownMenuItem(value: b.id, child: Text(b.kurzname)),
+                  ],
+                  validator: (v) =>
+                      _wirdNummer.text.trim().isNotEmpty && v == null
+                      ? 'Bahnhof wählen'
+                      : null,
+                  onChanged: (id) => setState(() => _wirdAbBahnhofId = id),
+                ),
+              ),
+            ],
+          ),
+        if (alt != null && alt.warText.isNotEmpty)
+          Text(alt.warText, style: ueberschrift),
         if (_art == Einheitsart.wagen) ...[
           Row(
             children: [

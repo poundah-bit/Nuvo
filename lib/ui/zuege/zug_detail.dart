@@ -59,6 +59,57 @@ class _ZugAnsicht extends StatelessWidget {
     onGeloescht?.call();
   }
 
+  /// Vorläufiger Ersatz für Drag & Drop: Gleis aus einer Liste wählen.
+  Future<void> _verschieben(BuildContext context) async {
+    final repo = RepoScope.of(context);
+    final gleise = daten.gleise.values.toList()
+      ..sort((a, b) {
+        final n = (daten.bahnhoefe[a.bahnhofId]?.kurzname ?? '').compareTo(
+          daten.bahnhoefe[b.bahnhofId]?.kurzname ?? '',
+        );
+        return n != 0 ? n : a.nummer.compareTo(b.nummer);
+      });
+    final ziel = await showDialog<(int?,)>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text('${zug.kurz} stellen auf'),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, (null,)),
+            child: const Text('– kein Gleis –'),
+          ),
+          for (final g in gleise)
+            SimpleDialogOption(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+              onPressed: () => Navigator.pop(context, (g.id,)),
+              child: Text(
+                '${daten.bahnhoefe[g.bahnhofId]?.kurzname ?? '?'} '
+                '· Gleis ${g.nummer}',
+                style: const TextStyle(fontSize: 18),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (ziel == null || !context.mounted) return;
+    final vorher = await mitFehlerMeldung(
+      context,
+      () => repo.verschiebe(zug.id!, ziel.$1),
+    );
+    if (vorher == null || !context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${vorher.kurz} verschoben'),
+          action: SnackBarAction(
+            label: 'Rückgängig',
+            onPressed: () => repo.macheRueckgaengig(vorher),
+          ),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -75,6 +126,13 @@ class _ZugAnsicht extends StatelessWidget {
               ),
             ),
             IconButton.filledTonal(
+              tooltip: 'Auf Gleis stellen / verschieben',
+              iconSize: 28,
+              onPressed: () => _verschieben(context),
+              icon: const Icon(Icons.open_with),
+            ),
+            const SizedBox(width: 8),
+            IconButton.filledTonal(
               tooltip: 'Bearbeiten',
               iconSize: 28,
               onPressed: () => oeffneFormular<int>(context, ZugFormular(zug: zug)),
@@ -89,6 +147,29 @@ class _ZugAnsicht extends StatelessWidget {
             ),
           ],
         ),
+        if (zug.gleisId != null ||
+            zug.wirdNummer != null ||
+            zug.warText.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              if (daten.gleise[zug.gleisId] case final g?)
+                Marke(
+                  'steht: ${daten.bahnhoefe[g.bahnhofId]?.kurzname ?? '?'} '
+                  'Gl. ${g.nummer}',
+                ),
+              if (zug.wirdNummer != null)
+                Marke(
+                  'wird ${zug.art.code} ${zug.wirdNummer} ab '
+                  '${daten.bahnhoefe[zug.wirdAbBahnhofId]?.kurzname ?? '?'}',
+                  farbe: Theme.of(context).colorScheme.primaryContainer,
+                ),
+              if (zug.warText.isNotEmpty) Text(zug.warText),
+            ],
+          ),
+        ],
         if (zug.besonderheiten.isNotEmpty) ...[
           const SizedBox(height: 12),
           BesonderheitenMarken(zug.besonderheiten),

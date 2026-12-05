@@ -19,6 +19,10 @@ class Zug {
     this.laengeMeter,
     this.wagennummer = '',
     this.abgestelltAm,
+    this.gleisId,
+    this.wirdNummer,
+    this.wirdAbBahnhofId,
+    this.vorherigeNummern = const [],
     this.besonderheiten = const <Besonderheit>{},
     this.bemerkung = '',
   });
@@ -45,6 +49,17 @@ class Zug {
   /// Einzelner Schadwagen: Wagennummer und wann er abgestellt wurde.
   final String wagennummer;
   final DateTime? abgestelltAm;
+
+  /// Gleis, auf dem die Einheit gerade steht (optional).
+  final int? gleisId;
+
+  /// Künftige Nummer ("wird Z 55509 ab BHG"). Wird der Zug in den Bahnhof
+  /// [wirdAbBahnhofId] verschoben, wechselt die Nummer automatisch.
+  final int? wirdNummer;
+  final int? wirdAbBahnhofId;
+
+  /// Frühere Nummern, älteste zuerst (z. B. für "war Z 60415").
+  final List<int> vorherigeNummern;
 
   /// Zusatzinfo (z. B. "aus Z47508") steht in [bemerkung].
 
@@ -88,6 +103,11 @@ class Zug {
     return zusatz.isEmpty ? kurz : '$kurz $zusatz';
   }
 
+  /// "war Z 60415" bzw. leer.
+  String get warText => vorherigeNummern.isEmpty
+      ? ''
+      : 'war ${vorherigeNummern.map((n) => '${art.code} $n').join(', ')}';
+
   Zug copyWith({
     int? id,
     int? nummer,
@@ -97,6 +117,10 @@ class Zug {
     id: id ?? this.id,
     art: art,
     nummer: nummer ?? this.nummer,
+    gleisId: gleisId,
+    wirdNummer: wirdNummer,
+    wirdAbBahnhofId: wirdAbBahnhofId,
+    vorherigeNummern: vorherigeNummern,
     richtung: richtung,
     ziel: ziel,
     gattung: gattung,
@@ -121,6 +145,10 @@ class Zug {
     'abgestellt_am': art == Einheitsart.wagen
         ? abgestelltAm?.millisecondsSinceEpoch
         : null,
+    'gleis_id': gleisId,
+    'wird_nummer': wirdNummer,
+    'wird_ab_bahnhof_id': wirdNummer == null ? null : wirdAbBahnhofId,
+    'vorherige_nummern': vorherigeNummern.join(','),
     'besonderheiten': Besonderheit.kodiere(besonderheiten),
     'bemerkung': bemerkung,
   };
@@ -138,6 +166,13 @@ class Zug {
     abgestelltAm: m['abgestellt_am'] == null
         ? null
         : DateTime.fromMillisecondsSinceEpoch(m['abgestellt_am'] as int),
+    gleisId: m['gleis_id'] as int?,
+    wirdNummer: m['wird_nummer'] as int?,
+    wirdAbBahnhofId: m['wird_ab_bahnhof_id'] as int?,
+    vorherigeNummern: [
+      for (final t in ((m['vorherige_nummern'] as String?) ?? '').split(','))
+        ?int.tryParse(t.trim()),
+    ],
     besonderheiten: Besonderheit.dekodiere(m['besonderheiten'] as String?),
     bemerkung: (m['bemerkung'] as String?) ?? '',
   );
