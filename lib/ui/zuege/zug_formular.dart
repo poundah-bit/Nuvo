@@ -28,6 +28,16 @@ class _ZugFormularState extends State<ZugFormular> {
   late final _bemerkung = TextEditingController(
     text: widget.zug?.bemerkung ?? '',
   );
+  late final _anzahl = TextEditingController(
+    text: widget.zug?.wagenAnzahl?.toString() ?? '',
+  );
+  late final _laenge = TextEditingController(
+    text: widget.zug?.laengeMeter?.toString() ?? '',
+  );
+  late final _wagennummer = TextEditingController(
+    text: widget.zug?.wagennummer ?? '',
+  );
+  late DateTime? _abgestelltAm = widget.zug?.abgestelltAm;
   late final Set<Besonderheit> _besonderheiten = {
     ...?widget.zug?.besonderheiten,
   };
@@ -39,22 +49,63 @@ class _ZugFormularState extends State<ZugFormular> {
     _ziel.dispose();
     _gattung.dispose();
     _bemerkung.dispose();
+    _anzahl.dispose();
+    _laenge.dispose();
+    _wagennummer.dispose();
     super.dispose();
+  }
+
+  Future<void> _waehleAbstellzeit() async {
+    final start = _abgestelltAm ?? DateTime.now();
+    final tag = await showDatePicker(
+      context: context,
+      initialDate: start,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now().add(const Duration(days: 1)),
+    );
+    if (tag == null || !mounted) return;
+    final zeit = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(start),
+    );
+    if (zeit == null || !mounted) return;
+    setState(() {
+      _abgestelltAm = DateTime(
+        tag.year,
+        tag.month,
+        tag.day,
+        zeit.hour,
+        zeit.minute,
+      );
+    });
+  }
+
+  static String _datum(DateTime d) {
+    String zwei(int n) => n.toString().padLeft(2, '0');
+    return '${zwei(d.day)}.${zwei(d.month)}.${d.year} '
+        '${zwei(d.hour)}:${zwei(d.minute)}';
   }
 
   Future<void> _speichern() async {
     if (!_form.currentState!.validate()) return;
     setState(() => _speichert = true);
     final repo = RepoScope.of(context);
+    final istWagen = _art == Einheitsart.wagen;
     final zug = Zug(
       id: widget.zug?.id,
       art: _art,
       nummer: int.tryParse(_nummer.text.trim()),
       richtung: _art.hatRichtung ? _richtung : null,
-      ziel: _art.hatRichtung && _richtung != null
+      ziel: _art.hatZiel && _richtung != null
           ? _ziel.text.trim().toUpperCase()
           : '',
-      gattung: _art == Einheitsart.zug ? _gattung.text.trim() : '',
+      gattung: istWagen ? '' : _gattung.text.trim(),
+      wagenAnzahl: istWagen ? int.tryParse(_anzahl.text.trim()) : null,
+      laengeMeter: istWagen ? int.tryParse(_laenge.text.trim()) : null,
+      wagennummer: istWagen ? _wagennummer.text.trim() : '',
+      abgestelltAm: istWagen && _wagennummer.text.trim().isNotEmpty
+          ? _abgestelltAm
+          : null,
       besonderheiten: _besonderheiten,
       bemerkung: _bemerkung.text.trim(),
     );
@@ -99,24 +150,78 @@ class _ZugFormularState extends State<ZugFormular> {
           autofocus: widget.zug == null,
           validator: (v) => Pruefe.zugnummer(v, pflicht: _art.nummerPflicht),
         ),
-        if (_art == Einheitsart.zug) ...[
+        if (_art.gattungen.isNotEmpty) ...[
           TextFormField(
+            key: ValueKey('gattung-${_art.code}'),
             controller: _gattung,
-            decoration: const InputDecoration(
-              labelText: 'Gattung (optional)',
-              helperText: 'z. B. Bauz, Sperrf',
+            decoration: InputDecoration(
+              labelText: 'Bezeichnung (optional, sonst ${_art.code})',
+              helperText: 'z. B. ${_art.gattungen.join(', ')}',
             ),
           ),
           Wrap(
             spacing: 8,
             children: [
-              for (final g in gattungVorschlaege)
+              for (final g in _art.gattungen)
                 ActionChip(
                   label: Text(g),
                   onPressed: () => setState(() => _gattung.text = g),
                 ),
             ],
           ),
+        ],
+        if (_art == Einheitsart.wagen) ...[
+          Row(
+            children: [
+              Expanded(
+                child: ZahlFeld(
+                  controller: _anzahl,
+                  label: 'Anzahl Wagen (optional)',
+                  maxStellen: 3,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: ZahlFeld(
+                  controller: _laenge,
+                  label: 'Länge (optional)',
+                  suffix: 'm',
+                  maxStellen: 4,
+                ),
+              ),
+            ],
+          ),
+          TextFormField(
+            controller: _wagennummer,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Wagennummer bei Schadwagen (optional)',
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+          if (_wagennummer.text.trim().isNotEmpty)
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _abgestelltAm == null
+                        ? 'Abgestellt: unbekannt'
+                        : 'Abgestellt: ${_datum(_abgestelltAm!)}',
+                    style: const TextStyle(fontSize: 18),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () =>
+                      setState(() => _abgestelltAm = DateTime.now()),
+                  child: const Text('Jetzt'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _waehleAbstellzeit,
+                  icon: const Icon(Icons.schedule),
+                  label: const Text('Zeit wählen'),
+                ),
+              ],
+            ),
         ],
         if (_art.hatRichtung) ...[
           Text('Richtung', style: ueberschrift),
@@ -135,7 +240,7 @@ class _ZugFormularState extends State<ZugFormular> {
             selected: {_richtung},
             onSelectionChanged: (s) => setState(() => _richtung = s.first),
           ),
-          if (_richtung != null)
+          if (_richtung != null && _art.hatZiel)
             TextFormField(
               controller: _ziel,
               textCapitalization: TextCapitalization.characters,
@@ -171,7 +276,11 @@ class _ZugFormularState extends State<ZugFormular> {
               ),
           ],
         ),
-        TextFeld(controller: _bemerkung, label: 'Bemerkung', zeilen: 3),
+        TextFeld(
+          controller: _bemerkung,
+          label: 'Zusatzinfo / Bemerkung (z. B. aus Z47508)',
+          zeilen: 3,
+        ),
       ],
     );
   }

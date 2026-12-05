@@ -4,8 +4,9 @@ import 'validierung.dart';
 /// Eine Einheit auf dem Gleis: Zug (Z), Rangierabteilung (RAbt) oder
 /// abgestellte Wagen (Wg). Die Klasse heißt aus historischen Gründen `Zug`.
 ///
-/// Züge haben eine (bis zu 5-stellige) Nummer, eindeutig je Art. Bei RAbt und
-/// Wg ist die Nummer optional (Annahme, bei Rocco noch offen).
+/// Z und RAbt haben eine (bis zu 5-stellige) Nummer wie Zugfahrten, eindeutig
+/// je Art. Wg haben optional Anzahl oder Länge, Schadwagen zusätzlich
+/// Wagennummer und Abstellzeitpunkt.
 class Zug {
   const Zug({
     this.id,
@@ -14,6 +15,10 @@ class Zug {
     this.richtung,
     this.ziel = '',
     this.gattung = '',
+    this.wagenAnzahl,
+    this.laengeMeter,
+    this.wagennummer = '',
+    this.abgestelltAm,
     this.besonderheiten = const <Besonderheit>{},
     this.bemerkung = '',
   });
@@ -26,10 +31,22 @@ class Zug {
   final Richtung? richtung;
 
   /// Ziel-Kürzel, z. B. XPWG; darf außerhalb des Arbeitsbereichs liegen.
+  /// Nur bei Zügen; Rangierabteilungen haben nur den Pfeil.
   final String ziel;
 
-  /// Gattung, z. B. Bauz oder Sperrf (frei, optional, nur Züge).
+  /// Bezeichnung als Präfix, z. B. Bauz, Sperrf, Lz bei Zügen oder Rf bei
+  /// Rangierabteilungen. Frei, optional; leer = Kurzzeichen der Art.
   final String gattung;
+
+  /// Abgestellte Wagen: Anzahl oder Länge des Wagenzugs (beides optional).
+  final int? wagenAnzahl;
+  final int? laengeMeter;
+
+  /// Einzelner Schadwagen: Wagennummer und wann er abgestellt wurde.
+  final String wagennummer;
+  final DateTime? abgestelltAm;
+
+  /// Zusatzinfo (z. B. "aus Z47508") steht in [bemerkung].
 
   /// auSend, KV, LÜ B/C/D. Annahme: gelten für den ganzen Zug,
   /// nicht nur für einzelne Halte.
@@ -40,23 +57,36 @@ class Zug {
   String get richtungText {
     final r = richtung;
     if (r == null || !art.hatRichtung) return '';
+    final z = art.hatZiel ? ziel : '';
     return switch (r) {
-      Richtung.rechts => '→$ziel',
-      Richtung.links => '$ziel←',
+      Richtung.rechts => '→$z',
+      Richtung.links => '$z←',
     };
   }
 
-  /// Kurze Bezeichnung, z. B. "Z 47110", "Bauz 91234", "RAbt 3", "Wg".
+  /// Kurze Bezeichnung, z. B. "Z 47110", "Bauz 91234", "Rf 3", "Wg".
   String get kurz {
-    final kennung = art == Einheitsart.zug && gattung.isNotEmpty
+    final kennung = gattung.isNotEmpty && art != Einheitsart.wagen
         ? gattung
         : art.code;
     return nummer == null ? kennung : '$kennung $nummer';
   }
 
+  /// Angaben zu abgestellten Wagen, z. B. "12 Wagen · 240 m · Schadwagen 3180…".
+  String get wagenText {
+    if (art != Einheitsart.wagen) return '';
+    return [
+      if (wagenAnzahl != null) '$wagenAnzahl Wagen',
+      if (laengeMeter != null) '$laengeMeter m',
+      if (wagennummer.isNotEmpty) 'Schadwagen $wagennummer',
+    ].join(' · ');
+  }
+
   /// Vollständige Anzeige, z. B. "Bauz 91234 →XPWG".
-  String get anzeige =>
-      richtungText.isEmpty ? kurz : '$kurz $richtungText';
+  String get anzeige {
+    final zusatz = art == Einheitsart.wagen ? wagenText : richtungText;
+    return zusatz.isEmpty ? kurz : '$kurz $zusatz';
+  }
 
   Zug copyWith({
     int? id,
@@ -70,6 +100,10 @@ class Zug {
     richtung: richtung,
     ziel: ziel,
     gattung: gattung,
+    wagenAnzahl: wagenAnzahl,
+    laengeMeter: laengeMeter,
+    wagennummer: wagennummer,
+    abgestelltAm: abgestelltAm,
     besonderheiten: besonderheiten ?? this.besonderheiten,
     bemerkung: bemerkung ?? this.bemerkung,
   );
@@ -79,8 +113,14 @@ class Zug {
     'art': art.code,
     'nummer': nummer,
     'richtung': art.hatRichtung ? richtung?.code : null,
-    'ziel': art.hatRichtung ? ziel : '',
-    'gattung': art == Einheitsart.zug ? gattung : '',
+    'ziel': art.hatZiel ? ziel : '',
+    'gattung': art == Einheitsart.wagen ? '' : gattung,
+    'wagen_anzahl': art == Einheitsart.wagen ? wagenAnzahl : null,
+    'laenge_m': art == Einheitsart.wagen ? laengeMeter : null,
+    'wagennummer': art == Einheitsart.wagen ? wagennummer : '',
+    'abgestellt_am': art == Einheitsart.wagen
+        ? abgestelltAm?.millisecondsSinceEpoch
+        : null,
     'besonderheiten': Besonderheit.kodiere(besonderheiten),
     'bemerkung': bemerkung,
   };
@@ -92,6 +132,12 @@ class Zug {
     richtung: Richtung.ausCode(m['richtung'] as String?),
     ziel: (m['ziel'] as String?) ?? '',
     gattung: (m['gattung'] as String?) ?? '',
+    wagenAnzahl: m['wagen_anzahl'] as int?,
+    laengeMeter: m['laenge_m'] as int?,
+    wagennummer: (m['wagennummer'] as String?) ?? '',
+    abgestelltAm: m['abgestellt_am'] == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(m['abgestellt_am'] as int),
     besonderheiten: Besonderheit.dekodiere(m['besonderheiten'] as String?),
     bemerkung: (m['bemerkung'] as String?) ?? '',
   );

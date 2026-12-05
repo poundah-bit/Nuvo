@@ -84,8 +84,18 @@ enum Einheitsart {
   /// Züge und Rangierabteilungen haben eine Fahrtrichtung, Wagen nicht.
   bool get hatRichtung => this != wagen;
 
-  /// Nur Züge brauchen zwingend eine Nummer.
-  bool get nummerPflicht => this == zug;
+  /// Züge und Rangierabteilungen haben eine Nummer wie Zugfahrten.
+  bool get nummerPflicht => this != wagen;
+
+  /// Nur Züge haben ein Ziel neben dem Richtungspfeil (→XPWG, BNY←).
+  bool get hatZiel => this == zug;
+
+  /// Wählbare Bezeichnungen (Präfix in der Anzeige); leer = [code].
+  List<String> get gattungen => switch (this) {
+    zug => const ['Bauz', 'Sperrf', 'Lz'],
+    rangierabteilung => const ['RAbt', 'Rf'],
+    wagen => const [],
+  };
 
   static Einheitsart ausCode(String? code) =>
       values.firstWhere((a) => a.code == code, orElse: () => zug);
@@ -109,5 +119,3 @@ enum Richtung {
   }
 }
 
-/// Vorschläge für Zuggattungen; das Feld ist frei, weitere sind möglich.
-const List<String> gattungVorschlaege = ['Bauz', 'Sperrf'];

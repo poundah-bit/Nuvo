@@ -205,7 +205,7 @@ class ZugInfoRepository extends ChangeNotifier {
 
   Future<int> speichereZug(Zug z) async {
     if (z.nummer == null && z.art.nummerPflicht) {
-      throw DatenFehler('Zugnummer fehlt');
+      throw DatenFehler('Nummer fehlt');
     }
     if (z.nummer != null && !Grenzen.istGueltigeZugnummer(z.nummer)) {
       throw DatenFehler('Nummer muss zwischen 1 und 99999 liegen');

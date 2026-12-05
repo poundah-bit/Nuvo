@@ -46,8 +46,15 @@ const List<String> schemaV1 = [
     nummer INTEGER CHECK (nummer IS NULL OR nummer BETWEEN 1 AND 99999),
     -- LINKS/RECHTS bezogen aufs Gleisbild, nur Z und RAbt
     richtung TEXT,
+    -- Ziel-Kürzel nur bei Z
     ziel TEXT NOT NULL DEFAULT '',
+    -- Präfix: Bauz/Sperrf/Lz (Z), RAbt/Rf (RAbt), frei
     gattung TEXT NOT NULL DEFAULT '',
+    -- nur Wg: Anzahl oder Länge, bei Schadwagen Nummer + Abstellzeit
+    wagen_anzahl INTEGER,
+    laenge_m INTEGER,
+    wagennummer TEXT NOT NULL DEFAULT '',
+    abgestellt_am INTEGER,
     besonderheiten TEXT NOT NULL DEFAULT '',
     bemerkung TEXT NOT NULL DEFAULT '',
     UNIQUE (art, nummer)

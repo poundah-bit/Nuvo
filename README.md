@@ -20,7 +20,7 @@ Stifteingabe.
 
 | Tabelle    | Inhalt |
 |------------|--------|
-| `zug`      | Einheit auf dem Gleis: Art Z (Zug), RAbt (Rangierabteilung) oder Wg (abgestellte Wagen); Nummer (1–99999, je Art eindeutig, Pflicht nur bei Z); Richtung ←/→ (bezogen aufs Gleisbild, nicht bei Wg) mit optionalem Ziel-Kürzel (→XPWG, BNY←); Gattung frei, z. B. Bauz, Sperrf; Besonderheiten (auSend, KV, LÜ B/C/D), Bemerkung |
+| `zug`      | Einheit auf dem Gleis: Art Z (Zug), RAbt (Rangierabteilung) oder Wg (abgestellte Wagen); Nummer (1–99999, je Art eindeutig, Pflicht bei Z und RAbt); Richtung ←/→ (bezogen aufs Gleisbild, nicht bei Wg), bei Z mit optionalem Ziel-Kürzel (→XPWG, BNY←); Bezeichnung als Präfix (Z: Bauz, Sperrf, Lz; RAbt: RAbt, Rf; frei); Wg: Anzahl und/oder Länge in m, bei Schadwagen Wagennummer und Abstellzeitpunkt; Zusatzinfo (z. B. „aus Z47508“) als Bemerkung; Besonderheiten (auSend, KV, LÜ B/C/D), Bemerkung |
 | `halt`     | Zug × Bahnhof: Gleis (optional), Reihenfolge im Laufweg, Durchfahrt, Lokwechsel/Personalwechsel/Pause je mit Dauer in Minuten, Uhrzeit für Personalwechsel und Pause (bekannt oder „geschätzt“), neue Zugnummer ab diesem Bahnhof, Bemerkung |
 | `bahnhof`  | Name und/oder Kürzel (2–4 Buchstaben, optional -Ziffer, z. B. DG, BHG, BHWX-1), Infos, aktuelle Besonderheiten. Höchstens 5 je Arbeitsplatz |
 | `gleis`    | Bahnhof, Gleisnummer (1–999, je Bahnhof eindeutig), Bemerkung, Lage im schematischen Gleisbild (Spalte links/Mitte/rechts, Zeile 1–14) |
@@ -54,8 +54,8 @@ Sperrungen mit.
 6. Ein Gerät ist ein Arbeitsplatz; die Grenze von 5 Bahnhöfen gilt beim
    Anlegen, nicht für empfangene Übergaben.
 7. Dunkelmodus ist Standard und umschaltbar.
-8. RAbt und Wg brauchen keine Nummer; Wg haben keine Anzahl. Die Gattung ist
-   frei eintragbar (Vorschläge Bauz, Sperrf).
+8. Wg brauchen keine Nummer. Bezeichnungen sind frei eintragbar, die
+   Vorschläge sind nur Abkürzungen zum Antippen.
 9. „Unsigniert“ heißt: keine eigene Signatur bzw. kein Play Store. Android
    installiert nur signierte APKs, deshalb ist die Release-APK mit dem
    Debug-Schlüssel des Build-Rechners signiert.

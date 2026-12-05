@@ -299,10 +299,12 @@ void main() {
         const Zug(
           art: Einheitsart.rangierabteilung,
           nummer: 3,
+          gattung: 'Rf',
           richtung: Richtung.links,
           ziel: 'BNY',
         ).anzeige,
-        'RAbt 3 BNY←',
+        // Rangierabteilungen haben nur den Pfeil, kein Ziel.
+        'Rf 3 ←',
       );
       // Wagen haben keine Richtung.
       expect(
@@ -322,8 +324,24 @@ void main() {
       expect(z2.art, Einheitsart.rangierabteilung);
       expect(z2.nummer, isNull);
       expect(z2.richtung, Richtung.rechts);
-      expect(z2.ziel, 'BHG');
-      expect(z2.toMap(), z.toMap());
+      expect(z2.ziel, '');
+      expect(Zug.fromMap(z2.toMap()).toMap(), z2.toMap());
+    });
+
+    test('Wagen mit Anzahl, Länge und Schadwagen', () {
+      final w = Zug(
+        art: Einheitsart.wagen,
+        wagenAnzahl: 12,
+        laengeMeter: 240,
+        wagennummer: '318066513334',
+        abgestelltAm: DateTime.fromMillisecondsSinceEpoch(1700000000000),
+      );
+      expect(w.anzeige, 'Wg 12 Wagen · 240 m · Schadwagen 318066513334');
+      final w2 = Zug.fromMap(w.toMap());
+      expect(w2.wagenAnzahl, 12);
+      expect(w2.laengeMeter, 240);
+      expect(w2.abgestelltAm, w.abgestelltAm);
+      expect(Einheitsart.zug.gattungen, contains('Lz'));
     });
   });
 }
