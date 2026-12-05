@@ -82,7 +82,7 @@ const List<String> schemaV1 = [
     erstellt_am INTEGER NOT NULL
   )
   ''',
-  // Notizen, handschriftlich (PNG) und/oder als Text. bezug_typ: ZUG,
+  // Notizen, handschriftlich (PNG) und/oder per Tastatur als Text. bezug_typ: ZUG,
   // BAHNHOF oder ALLGEMEIN; bezug_id verweist auf zug/bahnhof (ohne
   // Fremdschlüssel, damit Notizen gelöschter Einträge im Archiv bleiben).
   '''
@@ -92,7 +92,6 @@ const List<String> schemaV1 = [
     bezug_id INTEGER,
     text TEXT NOT NULL DEFAULT '',
     bild BLOB,
-    text_erkannt INTEGER NOT NULL DEFAULT 0,
     erstellt_am INTEGER NOT NULL,
     geaendert_am INTEGER NOT NULL
   )

@@ -145,7 +145,7 @@ class _HauptrahmenState extends State<Hauptrahmen> {
   }
 }
 
-/// Öffnet die Geräteeinstellungen (Dunkelmodus, Texterkennung).
+/// Öffnet die Geräteeinstellungen (Dunkelmodus).
 class EinstellungenKnopf extends StatelessWidget {
   const EinstellungenKnopf({super.key});
 
@@ -182,14 +182,6 @@ class _EinstellungenBlatt extends StatelessWidget {
                 title: const Text('Dunkelmodus'),
                 value: e.dunkelmodus,
                 onChanged: e.setzeDunkelmodus,
-              ),
-              SwitchListTile(
-                title: const Text('Handschrift in Text umwandeln'),
-                subtitle: const Text(
-                  'Notizen bleiben immer zusätzlich als Bild gespeichert',
-                ),
-                value: e.texterkennung,
-                onChanged: e.setzeTexterkennung,
               ),
             ],
           ),

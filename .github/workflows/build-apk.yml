@@ -36,7 +36,7 @@ jobs:
       - name: Release-APK bauen
         run: flutter build apk --release
 
-      - name: Berechtigungen der APK anzeigen
+      - name: Berechtigungen prüfen (kein INTERNET)
         run: |
           AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2"
           APK=build/app/outputs/flutter-apk/app-release.apk
@@ -47,6 +47,10 @@ jobs:
             cat permissions.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          if grep -q 'android.permission.INTERNET' permissions.txt; then
+            echo "::error::Die Release-APK fordert INTERNET an."
+            exit 1
+          fi
 
       - name: APK umbenennen
         run: |

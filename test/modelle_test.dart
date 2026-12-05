@@ -233,9 +233,8 @@ void main() {
         id: 1,
         bezug: NotizBezug.zug,
         bezugId: 2,
-        text: 'erkannt',
+        text: 'getippt',
         bild: Uint8List.fromList([137, 80, 78, 71, 0, 255]),
-        textErkannt: true,
         erstelltAm: DateTime.fromMillisecondsSinceEpoch(1700000000000),
         geaendertAm: DateTime.fromMillisecondsSinceEpoch(1700000060000),
       );
@@ -250,7 +249,6 @@ void main() {
       );
       expect(zurueck.bild, n.bild);
       expect(zurueck.bezug, NotizBezug.zug);
-      expect(zurueck.textErkannt, isTrue);
       expect(zurueck.geaendertAm, n.geaendertAm);
     });
   });

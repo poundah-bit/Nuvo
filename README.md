@@ -7,12 +7,9 @@ Stifteingabe.
 
 ## Eigenschaften
 
-- **Offline.** Der App-Code sendet keine Daten. Die `INTERNET`-Berechtigung
-  ist nur für den einmaligen, per Knopf ausgelösten Download des
-  Handschrift-Modells (ML Kit Digital Ink, Deutsch) vorhanden; Android kennt
-  keine Berechtigung nur für einen Download (Entscheidung Rocco, 2026-12-05).
-  Unverschlüsselte Verbindungen sind verboten (`network_security_config`),
-  der CI-Build zeigt alle Berechtigungen in der Zusammenfassung an. App-Backups sind abgeschaltet (`allowBackup=false`), damit die Daten das
+- **Komplett offline.** Die Release-APK hat keine `INTERNET`-Berechtigung
+  (wird im Manifest ausdrücklich entfernt; der CI-Build bricht ab, falls sie
+  doch auftaucht). App-Backups sind abgeschaltet (`allowBackup=false`), damit die Daten das
   Gerät nicht über Cloud-Backups verlassen.
 - **Lokale Datenbank** (SQLite über `sqflite`) im App-eigenen Speicher.
 - **Tablet-Layout:** Navigationsleiste links, Liste und Details nebeneinander
@@ -29,8 +26,8 @@ Stifteingabe.
 | `gleis`    | Bahnhof, Gleisnummer (1–999, je Bahnhof eindeutig), Bemerkung, Lage im schematischen Gleisbild (Spalte links/Mitte/rechts, Zeile 1–14) |
 | `sperrung` | Art (UV, X, BGL, F), Ort: Bahnhofsgleis (Bahnhof + Gleis) oder Strecke (von/nach Bahnhof + Streckengleis), aktiv/aufgehoben, Bemerkung |
 
-| `notiz`    | Notiz zu Zug, Bahnhof oder allgemein: handschriftlich als Bild (PNG) und/oder Text, Kennzeichen „per Handschrifterkennung“, Zeitstempel |
-| `einstellung` | Geräteeinstellungen (Dunkelmodus, Texterkennung), werden nicht übergeben |
+| `notiz`    | Notiz zu Zug, Bahnhof oder allgemein: handschriftlich als Bild (PNG) und/oder per Tastatur als Text, Zeitstempel. Keine Handschrifterkennung |
+| `einstellung` | Geräteeinstellungen (Dunkelmodus), werden nicht übergeben |
 | `archiv`   | Frühere komplette Datenstände dieses Geräts als JSON, mit Zeitpunkt und Anlass |
 
 **Übergabe:** Ein empfangener Datenstand ersetzt die eigenen Daten
@@ -56,8 +53,7 @@ Sperrungen mit.
 5. Uhrzeiten gibt es nur für Personalwechsel und Pause (keine Ankunft/Abfahrt).
 6. Ein Gerät ist ein Arbeitsplatz; die Grenze von 5 Bahnhöfen gilt beim
    Anlegen, nicht für empfangene Übergaben.
-7. Dunkelmodus ist Standard; Handschrift-Texterkennung ist standardmäßig an
-   und abschaltbar.
+7. Dunkelmodus ist Standard und umschaltbar.
 8. „Unsigniert“ heißt: keine eigene Signatur bzw. kein Play Store. Android
    installiert nur signierte APKs, deshalb ist die Release-APK mit dem
    Debug-Schlüssel des Build-Rechners signiert.
@@ -80,7 +76,6 @@ flutter build apk --release
 
 ## Noch nicht enthalten
 
-- Zeichenfläche für handschriftliche Notizen und die Texterkennung
-  (Datenmodell und Einstellung sind vorbereitet)
+- Zeichenfläche für handschriftliche Notizen (Datenmodell ist vorbereitet)
 - Die Übertragung zwischen Tablets bei Dienstübergabe (Senden/Empfangen).
   Datenformat, Archivierung und Ersetzen sind vorbereitet.
