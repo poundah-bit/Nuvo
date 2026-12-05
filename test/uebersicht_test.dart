@@ -72,8 +72,11 @@ void main() {
       expect((kopfHoehe + 16 + zeilenAbstand * 14) * s, lessThanOrEqualTo(680.01));
     });
 
-    test('nie größer als 1, nie kleiner als 0,3', () {
-      expect(passendeSkala(zeilen: 2, anzahl: 1, breite: 2000, hoehe: 2000), 1);
+    test('nie größer als maxSkala, nie kleiner als 0,3', () {
+      expect(
+        passendeSkala(zeilen: 2, anzahl: 1, breite: 2000, hoehe: 2000),
+        maxSkala,
+      );
       expect(passendeSkala(zeilen: 14, anzahl: 5, breite: 300, hoehe: 100), 0.3);
     });
   });

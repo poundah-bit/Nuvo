@@ -25,16 +25,19 @@ class ZugInfoApp extends StatelessWidget {
         seedColor: const Color(0xFF00507A),
         brightness: helligkeit,
       ),
-      // Große Ziele für Finger und Stift.
-      visualDensity: VisualDensity.comfortable,
-      materialTapTargetSize: MaterialTapTargetSize.padded,
+      // Kompakt (Rocco): auf dem großen Tablet soll alles ohne Scrollen
+      // passen. Der Stift trifft auch kleinere Ziele zuverlässig.
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       inputDecorationTheme: const InputDecorationThemeData(
         border: OutlineInputBorder(),
         filled: true,
-        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        isDense: true,
+        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       ),
       listTileTheme: const ListTileThemeData(
-        contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+        dense: true,
+        contentPadding: EdgeInsets.symmetric(horizontal: 12),
       ),
     );
   }

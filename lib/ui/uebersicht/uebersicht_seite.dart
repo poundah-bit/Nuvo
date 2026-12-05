@@ -104,7 +104,7 @@ class _UebersichtSeiteState extends State<UebersichtSeite> {
                   ),
                   if (_panelOffen) ...[
                     const VerticalDivider(width: 1),
-                    SizedBox(width: 320, child: _panel(context)),
+                    SizedBox(width: 260, child: _panel(context)),
                   ],
                 ],
               ),
@@ -266,7 +266,7 @@ class _UebersichtSeiteState extends State<UebersichtSeite> {
             children: [
               for (final v in BahnhofVorlage.alle)
                 FilledButton.tonal(
-                  style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
                   onPressed: () => mitFehlerMeldung(
                     context,
                     () => RepoScope.of(context).legeVorlageAn(v),
@@ -274,7 +274,7 @@ class _UebersichtSeiteState extends State<UebersichtSeite> {
                   child: Text('Vorlage ${v.kuerzel} anlegen'),
                 ),
               OutlinedButton(
-                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 56)),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
                 onPressed: () => _bahnhofHinzufuegen(const []),
                 child: const Text('Bahnhof anlegen'),
               ),
@@ -519,7 +519,7 @@ class _UebersichtSeiteState extends State<UebersichtSeite> {
     final bild = _zielBild;
     final sperrung = g == null ? null : bild?.sperrungen[g.id];
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       children: [
         Ziffernblock(
           key: ValueKey(_ziffernSchluessel),
@@ -530,10 +530,10 @@ class _UebersichtSeiteState extends State<UebersichtSeite> {
           onOk: _ziffernOk,
         ),
         if (g != null) ...[
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
           if (sperrung != null)
             FilledButton.tonalIcon(
-              style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
               icon: const Icon(Icons.lock_open),
               label: Text('Sperrung ${sperrung.art.code} aufheben'),
               onPressed: () => _hebeAuf(sperrung),
@@ -552,7 +552,7 @@ class _UebersichtSeiteState extends State<UebersichtSeite> {
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: OutlinedButton(
                         style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 56),
+                          minimumSize: const Size(0, 40),
                           side: BorderSide(
                             color: Colors.red.shade400,
                             width: 2,
@@ -562,7 +562,7 @@ class _UebersichtSeiteState extends State<UebersichtSeite> {
                         child: Text(
                           a.code,
                           style: const TextStyle(
-                            fontSize: 18,
+                            fontSize: 15,
                             fontWeight: FontWeight.w700,
                           ),
                         ),

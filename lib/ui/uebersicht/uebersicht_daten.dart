@@ -114,9 +114,13 @@ const double kopfHoehe = 52;
 const double zeilenAbstand = 58;
 const double kartenMinBreite = 340;
 
+/// Größte Skala: auch bei viel Platz bleiben die Gleisbilder kompakt
+/// (Rocco: UI-Elemente deutlich kleiner).
+const double maxSkala = 0.7;
+
 /// Skala, mit der alle Gleisbilder nebeneinander ohne Scrollen in
 /// [breite] × [hoehe] passen (Vorgabe Rocco: alles auf einen Blick).
-/// Nie größer als 1, nie kleiner als 0,3.
+/// Nie größer als [maxSkala], nie kleiner als 0,3.
 double passendeSkala({
   required int zeilen,
   required int anzahl,
@@ -124,10 +128,10 @@ double passendeSkala({
   required double hoehe,
   double abstand = 8,
 }) {
-  if (anzahl <= 0) return 1;
+  if (anzahl <= 0) return maxSkala;
   final benoetigtH = kopfHoehe + 16 + zeilenAbstand * (zeilen < 1 ? 1 : zeilen);
   final proKarte = (breite - abstand * (anzahl - 1)) / anzahl;
-  var s = 1.0;
+  var s = maxSkala;
   if (hoehe / benoetigtH < s) s = hoehe / benoetigtH;
   if (proKarte / kartenMinBreite < s) s = proKarte / kartenMinBreite;
   if (s < 0.3) s = 0.3;

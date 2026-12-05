@@ -152,7 +152,7 @@ class _ZugFormularState extends State<ZugFormular> {
 
   @override
   Widget build(BuildContext context) {
-    final ueberschrift = Theme.of(context).textTheme.titleMedium;
+    final ueberschrift = Theme.of(context).textTheme.titleSmall;
     final alt = widget.zug;
     return FormularSeite(
       titel: widget.zug == null ? 'Neu anlegen' : widget.zug!.anzeige,
@@ -163,16 +163,7 @@ class _ZugFormularState extends State<ZugFormular> {
         SegmentedButton<Einheitsart>(
           segments: [
             for (final a in Einheitsart.values)
-              ButtonSegment(
-                value: a,
-                label: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(
-                    '${a.code} · ${a.label}',
-                    style: const TextStyle(fontSize: 16),
-                  ),
-                ),
-              ),
+              ButtonSegment(value: a, label: Text('${a.code} · ${a.label}')),
           ],
           selected: {_art},
           onSelectionChanged: (s) => setState(() => _art = s.first),
@@ -192,7 +183,6 @@ class _ZugFormularState extends State<ZugFormular> {
             controller: _gattung,
             decoration: InputDecoration(
               labelText: 'Bezeichnung (optional, sonst ${_art.code})',
-              helperText: 'z. B. ${_art.gattungen.join(', ')}',
             ),
           ),
           Wrap(
@@ -206,6 +196,38 @@ class _ZugFormularState extends State<ZugFormular> {
             ],
           ),
         ],
+        if (_art.hatRichtung) ...[
+          Text('Richtung', style: ueberschrift),
+          SegmentedButton<Richtung?>(
+            segments: const [
+              ButtonSegment(value: null, label: Text('keine')),
+              ButtonSegment(
+                value: Richtung.links,
+                label: Text('←', style: TextStyle(fontSize: 20)),
+              ),
+              ButtonSegment(
+                value: Richtung.rechts,
+                label: Text('→', style: TextStyle(fontSize: 20)),
+              ),
+            ],
+            selected: {_richtung},
+            onSelectionChanged: (s) => setState(() => _richtung = s.first),
+          ),
+          if (_richtung != null && _art.hatZiel)
+            TextFormField(
+              controller: _ziel,
+              textCapitalization: TextCapitalization.characters,
+              maxLength: 6,
+              decoration: const InputDecoration(
+                labelText: 'Ziel (optional)',
+                hintText: 'Kürzel, z. B. XPWG oder BNY',
+                counterText: '',
+              ),
+              validator: Pruefe.kuerzel,
+            ),
+        ],
+      ],
+      felderRechts: [
         if (_art != Einheitsart.wagen) ...[
           Text('Künftige Nummern (nacheinander)', style: ueberschrift),
           for (var i = 0; i < _wird.length; i++)
@@ -214,7 +236,7 @@ class _ZugFormularState extends State<ZugFormular> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(
-                  width: 220,
+                  width: 150,
                   child: ZahlFeld(
                     controller: _wird[i].$1,
                     label: 'wird ${_art.code}',
@@ -222,7 +244,7 @@ class _ZugFormularState extends State<ZugFormular> {
                     validator: (v) => Pruefe.zugnummer(v),
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 8),
                 Expanded(
                   child: DropdownButtonFormField<int>(
                     key: ValueKey('wird-$i-${_bahnhoefe.length}'),
@@ -298,7 +320,7 @@ class _ZugFormularState extends State<ZugFormular> {
                     _abgestelltAm == null
                         ? 'Abgestellt: unbekannt'
                         : 'Abgestellt: ${_datum(_abgestelltAm!)}',
-                    style: const TextStyle(fontSize: 18),
+                    style: const TextStyle(fontSize: 15),
                   ),
                 ),
                 TextButton(
@@ -314,52 +336,19 @@ class _ZugFormularState extends State<ZugFormular> {
               ],
             ),
         ],
-        if (_art.hatRichtung) ...[
-          Text('Richtung', style: ueberschrift),
-          SegmentedButton<Richtung?>(
-            segments: const [
-              ButtonSegment(value: null, label: Text('keine')),
-              ButtonSegment(
-                value: Richtung.links,
-                label: Text('←', style: TextStyle(fontSize: 24)),
-              ),
-              ButtonSegment(
-                value: Richtung.rechts,
-                label: Text('→', style: TextStyle(fontSize: 24)),
-              ),
-            ],
-            selected: {_richtung},
-            onSelectionChanged: (s) => setState(() => _richtung = s.first),
-          ),
-          if (_richtung != null && _art.hatZiel)
-            TextFormField(
-              controller: _ziel,
-              textCapitalization: TextCapitalization.characters,
-              maxLength: 6,
-              decoration: const InputDecoration(
-                labelText: 'Ziel (optional)',
-                helperText: 'Kürzel, z. B. XPWG oder BNY',
-              ),
-              validator: Pruefe.kuerzel,
-            ),
-        ],
         Text('Besonderheiten', style: ueberschrift),
         Wrap(
-          spacing: 12,
-          runSpacing: 8,
+          spacing: 8,
+          runSpacing: 6,
           children: [
             for (final b in Besonderheit.values)
               FilterChip(
-                label: Text(b.label, style: const TextStyle(fontSize: 18)),
+                label: Text(b.label),
                 selected: _besonderheiten.contains(b),
                 selectedColor: farbeFuer(b),
                 side: b.wichtig
-                    ? BorderSide(color: Colors.red.shade700, width: 3)
+                    ? BorderSide(color: Colors.red.shade700, width: 2.5)
                     : null,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
                 onSelected: (an) => setState(() {
                   if (an) {
                     _besonderheiten.add(b);
@@ -373,7 +362,7 @@ class _ZugFormularState extends State<ZugFormular> {
         TextFeld(
           controller: _bemerkung,
           label: 'Zusatzinfo / Bemerkung (z. B. aus Z47508)',
-          zeilen: 3,
+          zeilen: 2,
         ),
       ],
     );

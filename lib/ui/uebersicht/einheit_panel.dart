@@ -125,7 +125,7 @@ class _Inhalt extends StatelessWidget {
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               zug.warText,
-              style: theme.textTheme.bodyLarge?.copyWith(
+              style: theme.textTheme.bodyMedium?.copyWith(
                 fontStyle: FontStyle.italic,
               ),
             ),
@@ -135,7 +135,7 @@ class _Inhalt extends StatelessWidget {
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               'wird ${zug.art.code} ${w.nummer} ab ${_kurz(w.bahnhofId)}',
-              style: theme.textTheme.bodyLarge?.copyWith(
+              style: theme.textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -143,19 +143,19 @@ class _Inhalt extends StatelessWidget {
         if (zug.wagenText.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(zug.wagenText, style: theme.textTheme.bodyLarge),
+            child: Text(zug.wagenText, style: theme.textTheme.bodyMedium),
           ),
         if (zug.abgestelltAm != null)
           Text(
             'abgestellt am ${_datum(zug.abgestelltAm!)}',
-            style: theme.textTheme.bodyLarge,
+            style: theme.textTheme.bodyMedium,
           ),
         if (zug.bemerkung.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(zug.bemerkung, style: theme.textTheme.bodyLarge),
+            child: Text(zug.bemerkung, style: theme.textTheme.bodyMedium),
           ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 12),
         Text('Besonderheiten', style: ueberschrift),
         const SizedBox(height: 8),
         Wrap(
@@ -164,11 +164,11 @@ class _Inhalt extends StatelessWidget {
           children: [
             for (final b in Besonderheit.values)
               FilterChip(
-                label: Text(b.label, style: const TextStyle(fontSize: 16)),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                label: Text(b.label, style: const TextStyle(fontSize: 13)),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 selected: zug.besonderheiten.contains(b),
                 side: b.wichtig
-                    ? BorderSide(color: Colors.red.shade700, width: 3)
+                    ? BorderSide(color: Colors.red.shade700, width: 2)
                     : null,
                 onSelected: (an) => mitFehlerMeldung(
                   context,
@@ -184,7 +184,7 @@ class _Inhalt extends StatelessWidget {
           ],
         ),
         if (zug.art == Einheitsart.zug && bahnhof != null) ...[
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
           Text('Halt in ${bahnhof.kurzname}', style: ueberschrift),
           const SizedBox(height: 8),
           if (halt != null)
@@ -194,7 +194,7 @@ class _Inhalt extends StatelessWidget {
             ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 38)),
             icon: Icon(halt == null ? Icons.add : Icons.edit_outlined),
             label: Text(halt == null ? 'Halt eintragen' : 'Halt bearbeiten'),
             onPressed: () => oeffneFormular<int>(
@@ -203,9 +203,9 @@ class _Inhalt extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: 24),
+        const SizedBox(height: 14),
         FilledButton.tonalIcon(
-          style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
           icon: const Icon(Icons.edit),
           label: const Text('Alles bearbeiten'),
           onPressed: () =>
@@ -214,7 +214,7 @@ class _Inhalt extends StatelessWidget {
         const SizedBox(height: 8),
         if (zug.gleisId != null)
           OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 38)),
             icon: const Icon(Icons.logout),
             label: const Text('Vom Gleis nehmen'),
             onPressed: () =>
@@ -224,7 +224,7 @@ class _Inhalt extends StatelessWidget {
         TextButton.icon(
           style: TextButton.styleFrom(
             foregroundColor: theme.colorScheme.error,
-            minimumSize: const Size(0, 52),
+            minimumSize: const Size(0, 38),
           ),
           icon: const Icon(Icons.delete_outline),
           label: const Text('Löschen'),

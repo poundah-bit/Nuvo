@@ -143,16 +143,16 @@ class _HaltFormularState extends State<HaltFormular> {
       children: [
         Expanded(
           child: CheckboxListTile(
-            title: Text(titel, style: const TextStyle(fontSize: 18)),
+            title: Text(titel),
             value: aktiv && wert,
             onChanged: aktiv ? (v) => onChanged(v ?? false) : null,
             controlAffinity: ListTileControlAffinity.leading,
             contentPadding: EdgeInsets.zero,
           ),
         ),
-        const SizedBox(width: 16),
+        const SizedBox(width: 8),
         SizedBox(
-          width: 180,
+          width: 120,
           child: ZahlFeld(
             controller: dauer,
             label: 'Dauer',
@@ -172,11 +172,11 @@ class _HaltFormularState extends State<HaltFormular> {
         zeile,
         if (aktiv && wert)
           Padding(
-            padding: const EdgeInsets.only(left: 48, top: 8),
+            padding: const EdgeInsets.only(left: 40, top: 6),
             child: Row(
               children: [
                 SizedBox(
-                  width: 180,
+                  width: 150,
                   child: ZahlFeld(
                     controller: zeit,
                     label: 'Uhrzeit (HHMM)',
@@ -184,7 +184,7 @@ class _HaltFormularState extends State<HaltFormular> {
                     validator: Pruefe.uhrzeit,
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 8),
                 Expanded(
                   child: CheckboxListTile(
                     title: const Text('geschätzt'),
@@ -272,7 +272,7 @@ class _HaltFormularState extends State<HaltFormular> {
           onChanged: (id) => setState(() => _gleisId = id),
         ),
         SwitchListTile(
-          title: const Text('Durchfahrt', style: TextStyle(fontSize: 18)),
+          title: const Text('Durchfahrt'),
           subtitle: const Text('Zug hält hier nicht'),
           value: _durchfahrt,
           contentPadding: EdgeInsets.zero,
@@ -284,6 +284,8 @@ class _HaltFormularState extends State<HaltFormular> {
           onChanged: (v) => setState(() => _lokwechsel = v),
           dauer: _lokDauer,
         ),
+      ],
+      felderRechts: [
         _taetigkeit(
           titel: 'Personalwechsel',
           wert: _personalwechsel,
