@@ -1,4 +1,7 @@
-/// Ein Bahnhof mit Namen, allgemeinen Infos und aktuellen Besonderheiten.
+import 'validierung.dart';
+
+/// Ein Bahnhof mit Namen und/oder Kürzel, allgemeinen Infos und aktuellen
+/// Besonderheiten. Mindestens Name oder Kürzel muss gesetzt sein.
 class Bahnhof {
   const Bahnhof({
     this.id,
@@ -11,14 +14,22 @@ class Bahnhof {
   final int? id;
   final String name;
 
-  /// Optionales Betriebsstellenkürzel (z. B. Ril 100). Annahme: freier Text.
+  /// Betriebsstellen-Kürzel, z. B. DG, BHG, BHWX-1 (siehe
+  /// [Grenzen.kuerzelMuster]).
   final String kuerzel;
   final String infos;
 
   /// Aktuelle Besonderheiten am Bahnhof (freier Text).
   final String besonderheiten;
 
-  String get anzeigename => kuerzel.isEmpty ? name : '$name ($kuerzel)';
+  String get anzeigename {
+    if (kuerzel.isEmpty) return name;
+    if (name.isEmpty) return kuerzel;
+    return '$name ($kuerzel)';
+  }
+
+  /// Kurzer Name für knappe Anzeigen: Kürzel, sonst Name.
+  String get kurzname => kuerzel.isNotEmpty ? kuerzel : name;
 
   Bahnhof copyWith({
     int? id,

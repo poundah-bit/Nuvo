@@ -12,7 +12,7 @@ String sperrungOrtText(
   Map<int, Bahnhof> bahnhoefe,
   Map<int, Gleis> gleise,
 ) {
-  String name(int? id) => bahnhoefe[id]?.name ?? '?';
+  String name(int? id) => bahnhoefe[id]?.kurzname ?? '?';
   switch (s.ort) {
     case SperrungsOrt.bahnhofsgleis:
       final g = gleise[s.gleisId];

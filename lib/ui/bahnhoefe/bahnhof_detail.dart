@@ -70,7 +70,7 @@ class _BahnhofAnsicht extends StatelessWidget {
     final repo = RepoScope.of(context);
     final ok = await bestaetigeLoeschen(
       context,
-      'Bahnhof ${b.name} mit allen Gleisen, Halten und Sperrungen',
+      'Bahnhof ${b.anzeigename} mit allen Gleisen, Halten und Sperrungen',
     );
     if (!ok) return;
     await repo.loescheBahnhof(b.id!);

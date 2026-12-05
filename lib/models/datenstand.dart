@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 /// Ein kompletter Datenstand (alle Bahnhöfe, Gleise, Züge, Halte,
 /// Sperrungen) als Tabellenzeilen.
@@ -22,11 +23,30 @@ class Datenstand {
 
   int anzahl(String tabelle) => tabellen[tabelle]?.length ?? 0;
 
+  /// Binärdaten (z. B. Notizbilder) werden als `{"b64": "..."}` abgelegt.
   Map<String, Object?> toJson() => {
     'format': formatVersion,
     'erstellt_am': erstelltAm.millisecondsSinceEpoch,
-    'tabellen': tabellen,
+    'tabellen': {
+      for (final e in tabellen.entries)
+        e.key: [
+          for (final zeile in e.value)
+            {
+              for (final f in zeile.entries)
+                f.key: f.value is Uint8List
+                    ? {'b64': base64Encode(f.value as Uint8List)}
+                    : f.value,
+            },
+        ],
+    },
   };
+
+  static Object? _wert(Object? v) {
+    if (v is Map && v.length == 1 && v['b64'] is String) {
+      return base64Decode(v['b64'] as String);
+    }
+    return v;
+  }
 
   factory Datenstand.fromJson(Map<String, Object?> json) {
     final format = json['format'] as int? ?? 0;
@@ -43,7 +63,10 @@ class Datenstand {
         for (final e in roh.entries)
           e.key as String: [
             for (final zeile in e.value as List)
-              Map<String, Object?>.from(zeile as Map),
+              {
+                for (final f in (zeile as Map).entries)
+                  f.key as String: _wert(f.value),
+              },
           ],
       },
     );

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zug_info/models/models.dart';
 
@@ -179,6 +181,77 @@ void main() {
         () => Datenstand.fromJson({'format': 99, 'erstellt_am': 0}),
         throwsFormatException,
       );
+    });
+  });
+
+  group('Bahnhof und Uhrzeit', () {
+    test('Kürzel-Muster', () {
+      for (final k in ['DG', 'BHG', 'BHWX', 'BHWX-1']) {
+        expect(Grenzen.istGueltigesKuerzel(k), isTrue, reason: k);
+      }
+      for (final k in ['D', 'BHWXY', 'BH-12', 'bhg', 'BH_1', '12']) {
+        expect(Grenzen.istGueltigesKuerzel(k), isFalse, reason: k);
+      }
+      expect(Pruefe.kuerzel('bhwx-1'), isNull);
+      expect(Pruefe.kuerzel(''), isNull);
+    });
+
+    test('Anzeigename mit Name und/oder Kürzel', () {
+      expect(const Bahnhof(name: 'Dortmund', kuerzel: 'EDO').anzeigename,
+          'Dortmund (EDO)');
+      expect(const Bahnhof(name: '', kuerzel: 'BHG').anzeigename, 'BHG');
+      expect(const Bahnhof(name: 'Musterstadt').kurzname, 'Musterstadt');
+    });
+
+    test('Uhrzeiten lesen und formatieren', () {
+      expect(Uhrzeit.parse('1430'), 870);
+      expect(Uhrzeit.parse('14:30'), 870);
+      expect(Uhrzeit.parse('930'), 570);
+      expect(Uhrzeit.parse('2460'), isNull);
+      expect(Uhrzeit.parse('12'), isNull);
+      expect(Uhrzeit.format(570), '09:30');
+      expect(Uhrzeit.anzeige(870, geschaetzt: true), 'ca. 14:30');
+    });
+
+    test('Halt zeigt Uhrzeiten an', () {
+      const h = Halt(
+        zugId: 1,
+        bahnhofId: 1,
+        personalwechsel: true,
+        personalwechselZeit: 870,
+        personalwechselZeitGeschaetzt: true,
+        personalwechselDauer: 10,
+      );
+      expect(h.taetigkeiten, ['Personalwechsel ca. 14:30 10 min']);
+      expect(Halt.fromMap(h.toMap()).toMap(), h.toMap());
+    });
+  });
+
+  group('Notiz im Datenstand', () {
+    test('Bild übersteht die JSON-Rundreise', () {
+      final n = Notiz(
+        id: 1,
+        bezug: NotizBezug.zug,
+        bezugId: 2,
+        text: 'erkannt',
+        bild: Uint8List.fromList([137, 80, 78, 71, 0, 255]),
+        textErkannt: true,
+        erstelltAm: DateTime.fromMillisecondsSinceEpoch(1700000000000),
+        geaendertAm: DateTime.fromMillisecondsSinceEpoch(1700000060000),
+      );
+      final stand = Datenstand(
+        erstelltAm: DateTime.fromMillisecondsSinceEpoch(0),
+        tabellen: {
+          'notiz': [n.toMap()],
+        },
+      );
+      final zurueck = Notiz.fromMap(
+        Datenstand.dekodiere(stand.kodiere()).tabellen['notiz']!.first,
+      );
+      expect(zurueck.bild, n.bild);
+      expect(zurueck.bezug, NotizBezug.zug);
+      expect(zurueck.textErkannt, isTrue);
+      expect(zurueck.geaendertAm, n.geaendertAm);
     });
   });
 }

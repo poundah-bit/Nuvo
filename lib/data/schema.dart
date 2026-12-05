@@ -1,7 +1,7 @@
 /// SQL-Schema der lokalen Datenbank (SQLite).
 ///
 /// Bei Schemaänderungen [schemaVersion] erhöhen und eine Migration in
-/// `datenbank.dart` ergänzen.
+/// `repository.dart` (onUpgrade) ergänzen.
 const int schemaVersion = 1;
 
 /// Tabellen mit Nutzdaten, in der Reihenfolge, in der sie eingefügt werden
@@ -12,6 +12,7 @@ const List<String> datenTabellen = [
   'zug',
   'halt',
   'sperrung',
+  'notiz',
 ];
 
 const List<String> schemaV1 = [
@@ -55,6 +56,10 @@ const List<String> schemaV1 = [
     personalwechsel_dauer INTEGER,
     pause INTEGER NOT NULL DEFAULT 0,
     pause_dauer INTEGER,
+    personalwechsel_zeit INTEGER,
+    personalwechsel_zeit_geschaetzt INTEGER NOT NULL DEFAULT 0,
+    pause_zeit INTEGER,
+    pause_zeit_geschaetzt INTEGER NOT NULL DEFAULT 0,
     neue_zugnummer INTEGER CHECK (neue_zugnummer IS NULL OR neue_zugnummer BETWEEN 1 AND 99999),
     bemerkung TEXT NOT NULL DEFAULT ''
   )
@@ -73,6 +78,28 @@ const List<String> schemaV1 = [
     erstellt_am INTEGER NOT NULL
   )
   ''',
+  // Notizen, handschriftlich (PNG) und/oder als Text. bezug_typ: ZUG,
+  // BAHNHOF oder ALLGEMEIN; bezug_id verweist auf zug/bahnhof (ohne
+  // Fremdschlüssel, damit Notizen gelöschter Einträge im Archiv bleiben).
+  '''
+  CREATE TABLE notiz (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    bezug_typ TEXT NOT NULL DEFAULT 'ALLGEMEIN',
+    bezug_id INTEGER,
+    text TEXT NOT NULL DEFAULT '',
+    bild BLOB,
+    text_erkannt INTEGER NOT NULL DEFAULT 0,
+    erstellt_am INTEGER NOT NULL,
+    geaendert_am INTEGER NOT NULL
+  )
+  ''',
+  // Geräteeigene Einstellungen (nicht Teil der Übergabe).
+  '''
+  CREATE TABLE einstellung (
+    schluessel TEXT PRIMARY KEY,
+    wert TEXT NOT NULL
+  )
+  ''',
   // Frühere Datenstände dieses Geräts, z. B. vor einer Dienstübergabe.
   // `daten` enthält den kompletten Stand als JSON (siehe Datenstand).
   '''
@@ -87,4 +114,5 @@ const List<String> schemaV1 = [
   'CREATE INDEX idx_halt_bahnhof ON halt(bahnhof_id)',
   'CREATE INDEX idx_gleis_bahnhof ON gleis(bahnhof_id, nummer)',
   'CREATE INDEX idx_sperrung_bahnhof ON sperrung(bahnhof_id)',
+  'CREATE INDEX idx_notiz_bezug ON notiz(bezug_typ, bezug_id)',
 ];

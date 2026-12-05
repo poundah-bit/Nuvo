@@ -30,7 +30,7 @@ class _BahnhoefeSeiteState extends State<BahnhoefeSeite> {
     } else {
       zeigeDetailSeite(
         context,
-        b.name,
+        b.anzeigename,
         (context, schliessen) =>
             BahnhofDetail(bahnhofId: b.id!, onGeloescht: schliessen),
       );

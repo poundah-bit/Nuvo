@@ -1,4 +1,5 @@
 import 'enums.dart';
+import 'validierung.dart';
 
 /// Ein Zug, identifiziert über seine (bis zu 5-stellige) Zugnummer.
 class Zug {
@@ -63,6 +64,10 @@ class Halt {
     this.personalwechselDauer,
     this.pause = false,
     this.pauseDauer,
+    this.personalwechselZeit,
+    this.personalwechselZeitGeschaetzt = false,
+    this.pauseZeit,
+    this.pauseZeitGeschaetzt = false,
     this.neueZugnummer,
     this.bemerkung = '',
   });
@@ -85,6 +90,15 @@ class Halt {
   final bool pause;
   final int? pauseDauer;
 
+  /// Uhrzeit des (Lokführer-)Personalwechsels in Minuten seit Mitternacht,
+  /// wenn bekannt oder geschätzt.
+  final int? personalwechselZeit;
+  final bool personalwechselZeitGeschaetzt;
+
+  /// Beginn der Pause in Minuten seit Mitternacht, wenn bekannt/geschätzt.
+  final int? pauseZeit;
+  final bool pauseZeitGeschaetzt;
+
   /// Zugnummer, unter der der Zug ab diesem Bahnhof weiterfährt.
   final int? neueZugnummer;
   final String bemerkung;
@@ -105,11 +119,25 @@ class Halt {
   /// Kurze Liste der Tätigkeiten für Listen, z. B. "Lokwechsel 10 min".
   List<String> get taetigkeiten {
     if (durchfahrt) return const ['Durchfahrt'];
-    String mitDauer(String name, int? d) => d == null ? name : '$name $d min';
+    String mitDauer(String name, int? d, [int? zeit, bool geschaetzt = false]) {
+      final teile = [
+        name,
+        if (zeit != null) Uhrzeit.anzeige(zeit, geschaetzt: geschaetzt),
+        if (d != null) '$d min',
+      ];
+      return teile.join(' ');
+    }
+
     return [
       if (lokwechsel) mitDauer('Lokwechsel', lokwechselDauer),
-      if (personalwechsel) mitDauer('Personalwechsel', personalwechselDauer),
-      if (pause) mitDauer('Pause', pauseDauer),
+      if (personalwechsel)
+        mitDauer(
+          'Personalwechsel',
+          personalwechselDauer,
+          personalwechselZeit,
+          personalwechselZeitGeschaetzt,
+        ),
+      if (pause) mitDauer('Pause', pauseDauer, pauseZeit, pauseZeitGeschaetzt),
       if (!lokwechsel && !personalwechsel && !pause) 'Halt',
     ];
   }
@@ -127,6 +155,10 @@ class Halt {
     personalwechselDauer: personalwechselDauer,
     pause: pause,
     pauseDauer: pauseDauer,
+    personalwechselZeit: personalwechselZeit,
+    personalwechselZeitGeschaetzt: personalwechselZeitGeschaetzt,
+    pauseZeit: pauseZeit,
+    pauseZeitGeschaetzt: pauseZeitGeschaetzt,
     neueZugnummer: neueZugnummer,
     bemerkung: bemerkung,
   );
@@ -144,6 +176,10 @@ class Halt {
     'personalwechsel_dauer': personalwechselDauer,
     'pause': pause ? 1 : 0,
     'pause_dauer': pauseDauer,
+    'personalwechsel_zeit': personalwechselZeit,
+    'personalwechsel_zeit_geschaetzt': personalwechselZeitGeschaetzt ? 1 : 0,
+    'pause_zeit': pauseZeit,
+    'pause_zeit_geschaetzt': pauseZeitGeschaetzt ? 1 : 0,
     'neue_zugnummer': neueZugnummer,
     'bemerkung': bemerkung,
   };
@@ -161,6 +197,10 @@ class Halt {
     personalwechselDauer: m['personalwechsel_dauer'] as int?,
     pause: m['pause'] == 1,
     pauseDauer: m['pause_dauer'] as int?,
+    personalwechselZeit: m['personalwechsel_zeit'] as int?,
+    personalwechselZeitGeschaetzt: m['personalwechsel_zeit_geschaetzt'] == 1,
+    pauseZeit: m['pause_zeit'] as int?,
+    pauseZeitGeschaetzt: m['pause_zeit_geschaetzt'] == 1,
     neueZugnummer: m['neue_zugnummer'] as int?,
     bemerkung: (m['bemerkung'] as String?) ?? '',
   );

@@ -31,6 +31,11 @@ class _HaltFormularState extends State<HaltFormular> {
   late final _personalDauer = _ctrl(widget.halt?.personalwechselDauer);
   late final _pauseDauer = _ctrl(widget.halt?.pauseDauer);
   late final _neueNummer = _ctrl(widget.halt?.neueZugnummer);
+  late final _personalZeit = _zeitCtrl(widget.halt?.personalwechselZeit);
+  late final _pauseZeit = _zeitCtrl(widget.halt?.pauseZeit);
+  late bool _personalZeitGeschaetzt =
+      widget.halt?.personalwechselZeitGeschaetzt ?? false;
+  late bool _pauseZeitGeschaetzt = widget.halt?.pauseZeitGeschaetzt ?? false;
   late final _bemerkung = TextEditingController(
     text: widget.halt?.bemerkung ?? '',
   );
@@ -43,6 +48,12 @@ class _HaltFormularState extends State<HaltFormular> {
       TextEditingController(text: wert?.toString() ?? '');
 
   static int? _zahl(TextEditingController c) => int.tryParse(c.text.trim());
+
+  static TextEditingController _zeitCtrl(int? minuten) => TextEditingController(
+    text: minuten == null ? '' : Uhrzeit.format(minuten).replaceAll(':', ''),
+  );
+
+  static int? _zeit(TextEditingController c) => Uhrzeit.parse(c.text);
 
   late final ZugInfoRepository _repo = RepoScope.of(context);
 
@@ -76,6 +87,8 @@ class _HaltFormularState extends State<HaltFormular> {
       _personalDauer,
       _pauseDauer,
       _neueNummer,
+      _personalZeit,
+      _pauseZeit,
       _bemerkung,
     ]) {
       c.dispose();
@@ -101,6 +114,12 @@ class _HaltFormularState extends State<HaltFormular> {
           : null,
       pause: !_durchfahrt && _pause,
       pauseDauer: !_durchfahrt && _pause ? _zahl(_pauseDauer) : null,
+      personalwechselZeit: !_durchfahrt && _personalwechsel
+          ? _zeit(_personalZeit)
+          : null,
+      personalwechselZeitGeschaetzt: _personalZeitGeschaetzt,
+      pauseZeit: !_durchfahrt && _pause ? _zeit(_pauseZeit) : null,
+      pauseZeitGeschaetzt: _pauseZeitGeschaetzt,
       neueZugnummer: _zahl(_neueNummer),
       bemerkung: _bemerkung.text.trim(),
     );
@@ -115,9 +134,12 @@ class _HaltFormularState extends State<HaltFormular> {
     required bool wert,
     required ValueChanged<bool> onChanged,
     required TextEditingController dauer,
+    TextEditingController? zeit,
+    bool geschaetzt = false,
+    ValueChanged<bool>? onGeschaetzt,
   }) {
     final aktiv = !_durchfahrt;
-    return Row(
+    final zeile = Row(
       children: [
         Expanded(
           child: CheckboxListTile(
@@ -140,6 +162,41 @@ class _HaltFormularState extends State<HaltFormular> {
             validator: Pruefe.dauer,
           ),
         ),
+      ],
+    );
+    if (zeit == null) return zeile;
+    // Uhrzeit, wenn bekannt oder geschätzt (Personalwechsel, Pause).
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        zeile,
+        if (aktiv && wert)
+          Padding(
+            padding: const EdgeInsets.only(left: 48, top: 8),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 180,
+                  child: ZahlFeld(
+                    controller: zeit,
+                    label: 'Uhrzeit (HHMM)',
+                    maxStellen: 4,
+                    validator: Pruefe.uhrzeit,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: CheckboxListTile(
+                    title: const Text('geschätzt'),
+                    value: geschaetzt,
+                    onChanged: (v) => onGeschaetzt?.call(v ?? false),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -232,12 +289,18 @@ class _HaltFormularState extends State<HaltFormular> {
           wert: _personalwechsel,
           onChanged: (v) => setState(() => _personalwechsel = v),
           dauer: _personalDauer,
+          zeit: _personalZeit,
+          geschaetzt: _personalZeitGeschaetzt,
+          onGeschaetzt: (v) => setState(() => _personalZeitGeschaetzt = v),
         ),
         _taetigkeit(
           titel: 'Pause',
           wert: _pause,
           onChanged: (v) => setState(() => _pause = v),
           dauer: _pauseDauer,
+          zeit: _pauseZeit,
+          geschaetzt: _pauseZeitGeschaetzt,
+          onGeschaetzt: (v) => setState(() => _pauseZeitGeschaetzt = v),
         ),
         ZahlFeld(
           controller: _neueNummer,

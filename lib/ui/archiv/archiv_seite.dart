@@ -67,7 +67,12 @@ class _ArchivKarte extends StatelessWidget {
         .toList();
     final zuege = (d.tabellen['zug'] ?? const []).map(Zug.fromMap).toList();
     final halte = (d.tabellen['halt'] ?? const []).map(Halt.fromMap).toList();
-    final namen = {for (final b in bahnhoefe) b.id: b.name};
+    final namen = {for (final b in bahnhoefe) b.id: b.kurzname};
+    final notizen = (d.tabellen['notiz'] ?? const [])
+        .map(Notiz.fromMap)
+        .toList()
+      ..sort((a, b) => b.erstelltAm.compareTo(a.erstelltAm));
+    final zugNummern = {for (final z in zuege) z.id: z.nummer};
     final text = Theme.of(context).textTheme;
 
     return Card(
@@ -79,11 +84,39 @@ class _ArchivKarte extends StatelessWidget {
         ),
         subtitle: Text(
           '${zuege.length} Züge, ${bahnhoefe.length} Bahnhöfe, '
-          '${d.anzahl('sperrung')} Sperrungen',
+          '${d.anzahl('sperrung')} Sperrungen, ${notizen.length} Notizen',
         ),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (notizen.isNotEmpty) const Abschnitt('Notizen'),
+          for (final n in notizen)
+            ListTile(
+              title: Text(
+                [
+                  _datum(n.geaendertAm),
+                  switch (n.bezug) {
+                    NotizBezug.zug => 'Zug ${zugNummern[n.bezugId] ?? '?'}',
+                    NotizBezug.bahnhof => namen[n.bezugId] ?? 'Bahnhof',
+                    NotizBezug.allgemein => 'Allgemein',
+                  },
+                ].join(' · '),
+              ),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (n.text.isNotEmpty) Text(n.text),
+                  if (n.bild != null && n.bild!.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: ColoredBox(
+                        color: Colors.white,
+                        child: Image.memory(n.bild!, height: 160),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           const Abschnitt('Bahnhöfe'),
           for (final b in bahnhoefe)
             ListTile(

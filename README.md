@@ -21,11 +21,13 @@ Stifteingabe.
 | Tabelle    | Inhalt |
 |------------|--------|
 | `zug`      | Zugnummer (1–99999, eindeutig), Besonderheiten (auSend, KV, LÜ B/C/D), Bemerkung |
-| `halt`     | Zug × Bahnhof: Gleis (optional), Reihenfolge im Laufweg, Durchfahrt, Lokwechsel/Personalwechsel/Pause je mit Dauer in Minuten, neue Zugnummer ab diesem Bahnhof, Bemerkung |
-| `bahnhof`  | Name, Kürzel, Infos, aktuelle Besonderheiten |
+| `halt`     | Zug × Bahnhof: Gleis (optional), Reihenfolge im Laufweg, Durchfahrt, Lokwechsel/Personalwechsel/Pause je mit Dauer in Minuten, Uhrzeit für Personalwechsel und Pause (bekannt oder „geschätzt“), neue Zugnummer ab diesem Bahnhof, Bemerkung |
+| `bahnhof`  | Name und/oder Kürzel (2–4 Buchstaben, optional -Ziffer, z. B. DG, BHG, BHWX-1), Infos, aktuelle Besonderheiten. Höchstens 5 je Arbeitsplatz |
 | `gleis`    | Bahnhof, Gleisnummer (1–999, je Bahnhof eindeutig), Bemerkung |
 | `sperrung` | Art (UV, X, BGL, F), Ort: Bahnhofsgleis (Bahnhof + Gleis) oder Strecke (von/nach Bahnhof + Streckengleis), aktiv/aufgehoben, Bemerkung |
 
+| `notiz`    | Notiz zu Zug, Bahnhof oder allgemein: handschriftlich als Bild (PNG) und/oder Text, Kennzeichen „per Handschrifterkennung“, Zeitstempel |
+| `einstellung` | Geräteeinstellungen (Dunkelmodus, Texterkennung), werden nicht übergeben |
 | `archiv`   | Frühere komplette Datenstände dieses Geräts als JSON, mit Zeitpunkt und Anlass |
 
 **Übergabe:** Ein empfangener Datenstand ersetzt die eigenen Daten
@@ -43,15 +45,20 @@ Sperrungen mit.
 1. Besonderheiten (auSend, KV, LÜ B/C/D) gehören zum **Zug**, nicht zu einem
    einzelnen Halt.
 2. Gleisnummern sind reine Zahlen von 1 bis 999 (keine Buchstaben wie „3a“).
+   Gleise haben keine Uhrzeiten.
 3. Bei **Durchfahrt** gibt es keinen Lokwechsel, Personalwechsel oder Pause.
    Die Gesamt-Haltezeit ist die Summe der Einzeldauern (nacheinander).
 4. Eine Strecke ist das Stück zwischen zwei Bahnhöfen; das gesperrte
    Streckengleis ist freier Text (z. B. „Regelgleis“ oder „1“).
-5. Halte haben noch keine Uhrzeiten (Ankunft/Abfahrt).
-6. „Unsigniert“ heißt: keine eigene Signatur bzw. kein Play Store. Android
+5. Uhrzeiten gibt es nur für Personalwechsel und Pause (keine Ankunft/Abfahrt).
+6. Ein Gerät ist ein Arbeitsplatz; die Grenze von 5 Bahnhöfen gilt beim
+   Anlegen, nicht für empfangene Übergaben.
+7. Dunkelmodus ist Standard; Handschrift-Texterkennung ist standardmäßig an
+   und abschaltbar.
+8. „Unsigniert“ heißt: keine eigene Signatur bzw. kein Play Store. Android
    installiert nur signierte APKs, deshalb ist die Release-APK mit dem
    Debug-Schlüssel des Build-Rechners signiert.
-7. Paketname: `de.zuginfo.app`.
+9. Paketname: `de.zuginfo.app`.
 
 ## APK bauen
 
@@ -70,5 +77,7 @@ flutter build apk --release
 
 ## Noch nicht enthalten
 
+- Zeichenfläche für handschriftliche Notizen und die Texterkennung
+  (Datenmodell und Einstellung sind vorbereitet)
 - Die Übertragung zwischen Tablets bei Dienstübergabe (Senden/Empfangen).
   Datenformat, Archivierung und Ersetzen sind vorbereitet.

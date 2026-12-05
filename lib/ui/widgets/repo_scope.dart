@@ -1,12 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/einstellungen.dart';
 import '../../data/repository.dart';
 
-/// Stellt das [ZugInfoRepository] im Widget-Baum bereit.
+/// Stellt das [ZugInfoRepository] und die [Einstellungen] im Widget-Baum
+/// bereit.
 class RepoScope extends InheritedWidget {
-  const RepoScope({super.key, required this.repo, required super.child});
+  const RepoScope({
+    super.key,
+    required this.repo,
+    required this.einstellungen,
+    required super.child,
+  });
 
   final ZugInfoRepository repo;
+  final Einstellungen einstellungen;
+
+  static Einstellungen einstellungenVon(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<RepoScope>()!.einstellungen;
 
   static ZugInfoRepository of(BuildContext context) {
     final scope = context.getInheritedWidgetOfExactType<RepoScope>();
@@ -15,7 +26,8 @@ class RepoScope extends InheritedWidget {
   }
 
   @override
-  bool updateShouldNotify(RepoScope oldWidget) => repo != oldWidget.repo;
+  bool updateShouldNotify(RepoScope oldWidget) =>
+      repo != oldWidget.repo || einstellungen != oldWidget.einstellungen;
 }
 
 /// Lädt Daten aus dem Repository und lädt automatisch neu, sobald sich dort

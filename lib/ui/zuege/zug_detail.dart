@@ -215,7 +215,7 @@ class _HaltKarte extends StatelessWidget {
                 icon: const Icon(Icons.delete_outline),
                 onPressed: () async {
                   final repo = RepoScope.of(context);
-                  final name = bahnhof?.name ?? 'Halt';
+                  final name = bahnhof?.kurzname ?? 'Halt';
                   if (await bestaetigeLoeschen(context, 'Halt in $name')) {
                     await repo.loescheHalt(halt.id!);
                   }

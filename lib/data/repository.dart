@@ -60,7 +60,7 @@ class ZugInfoRepository extends ChangeNotifier {
       'bahnhof',
       where: s.isEmpty ? null : 'name LIKE ? OR kuerzel LIKE ?',
       whereArgs: s.isEmpty ? null : ['%$s%', '%$s%'],
-      orderBy: 'name COLLATE NOCASE',
+      orderBy: "COALESCE(NULLIF(name, ''), kuerzel) COLLATE NOCASE",
     );
     return rows.map(Bahnhof.fromMap).toList();
   }
@@ -71,7 +71,22 @@ class ZugInfoRepository extends ChangeNotifier {
   }
 
   Future<int> speichereBahnhof(Bahnhof b) async {
-    if (b.name.trim().isEmpty) throw DatenFehler('Bahnhofsname fehlt');
+    if (b.name.trim().isEmpty && b.kuerzel.trim().isEmpty) {
+      throw DatenFehler('Bitte Name oder Kürzel angeben');
+    }
+    if (b.kuerzel.isNotEmpty && !Grenzen.istGueltigesKuerzel(b.kuerzel)) {
+      throw DatenFehler('Kürzel: 2–4 Buchstaben, optional -Ziffer');
+    }
+    if (b.id == null) {
+      final anzahl = Sqflite.firstIntValue(
+        await _db.rawQuery('SELECT COUNT(*) FROM bahnhof'),
+      );
+      if ((anzahl ?? 0) >= Grenzen.bahnhoefeMax) {
+        throw DatenFehler(
+          'Höchstens ${Grenzen.bahnhoefeMax} Bahnhöfe je Arbeitsplatz',
+        );
+      }
+    }
     final id = await _speichere('bahnhof', b.id, b.toMap());
     notifyListeners();
     return id;
@@ -293,6 +308,56 @@ class ZugInfoRepository extends ChangeNotifier {
 
   Future<void> loescheSperrung(int id) async {
     await _db.delete('sperrung', where: 'id = ?', whereArgs: [id]);
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Notizen
+  // ---------------------------------------------------------------------------
+
+  /// Notizen zu einem Zug/Bahnhof oder allgemeine Notizen, neueste zuerst.
+  Future<List<Notiz>> notizen(NotizBezug bezug, [int? bezugId]) async {
+    final rows = await _db.query(
+      'notiz',
+      where: bezugId == null
+          ? 'bezug_typ = ? AND bezug_id IS NULL'
+          : 'bezug_typ = ? AND bezug_id = ?',
+      whereArgs: [bezug.code, ?bezugId],
+      orderBy: 'erstellt_am DESC',
+    );
+    return rows.map(Notiz.fromMap).toList();
+  }
+
+  Future<int> speichereNotiz(Notiz n) async {
+    if (n.istLeer) throw DatenFehler('Die Notiz ist leer');
+    final id = await _speichere('notiz', n.id, n.toMap());
+    notifyListeners();
+    return id;
+  }
+
+  Future<void> loescheNotiz(int id) async {
+    await _db.delete('notiz', where: 'id = ?', whereArgs: [id]);
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Geräteeinstellungen (werden nicht übergeben)
+  // ---------------------------------------------------------------------------
+
+  Future<String?> einstellung(String schluessel) async {
+    final rows = await _db.query(
+      'einstellung',
+      where: 'schluessel = ?',
+      whereArgs: [schluessel],
+    );
+    return rows.isEmpty ? null : rows.first['wert'] as String;
+  }
+
+  Future<void> setzeEinstellung(String schluessel, String wert) async {
+    await _db.insert('einstellung', {
+      'schluessel': schluessel,
+      'wert': wert,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
     notifyListeners();
   }
 

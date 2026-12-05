@@ -43,7 +43,7 @@ class _BahnhofFormularState extends State<BahnhofFormular> {
     final b = Bahnhof(
       id: widget.bahnhof?.id,
       name: _name.text.trim(),
-      kuerzel: _kuerzel.text.trim(),
+      kuerzel: _kuerzel.text.trim().toUpperCase(),
       infos: _infos.text.trim(),
       besonderheiten: _besonderheiten.text.trim(),
     );
@@ -56,18 +56,32 @@ class _BahnhofFormularState extends State<BahnhofFormular> {
   @override
   Widget build(BuildContext context) {
     return FormularSeite(
-      titel: widget.bahnhof == null ? 'Neuer Bahnhof' : widget.bahnhof!.name,
+      titel: widget.bahnhof == null
+          ? 'Neuer Bahnhof'
+          : widget.bahnhof!.anzeigename,
       formKey: _form,
       onSpeichern: _speichern,
       speichertGerade: _speichert,
       felder: [
         TextFeld(
           controller: _name,
-          label: 'Name',
+          label: 'Name (ausgeschrieben)',
           autofocus: widget.bahnhof == null,
-          validator: (v) => Pruefe.pflicht(v, 'Name'),
+          validator: (v) =>
+              (v ?? '').trim().isEmpty && _kuerzel.text.trim().isEmpty
+              ? 'Name oder Kürzel angeben'
+              : null,
         ),
-        TextFeld(controller: _kuerzel, label: 'Kürzel (optional)'),
+        TextFormField(
+          controller: _kuerzel,
+          textCapitalization: TextCapitalization.characters,
+          maxLength: 6,
+          decoration: const InputDecoration(
+            labelText: 'Kürzel',
+            helperText: '2–4 Buchstaben, optional -Ziffer, z. B. DG, BHG, BHWX-1',
+          ),
+          validator: Pruefe.kuerzel,
+        ),
         TextFeld(controller: _infos, label: 'Infos', zeilen: 3),
         TextFeld(
           controller: _besonderheiten,
