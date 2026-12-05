@@ -271,4 +271,17 @@ void main() {
       expect(const Gleis(bahnhofId: 1, nummer: 1).hatLage, isFalse);
     });
   });
+
+  group('Vorlagen', () {
+    test('keine doppelten Nummern oder Positionen', () {
+      for (final v in BahnhofVorlage.alle) {
+        expect(Grenzen.istGueltigesKuerzel(v.kuerzel), isTrue);
+        final nummern = v.gleise.map((g) => g.nummer).toSet();
+        final orte = v.gleise.map((g) => '${g.spalte.wert}/${g.zeile}').toSet();
+        expect(nummern.length, v.gleise.length, reason: v.kuerzel);
+        expect(orte.length, v.gleise.length, reason: v.kuerzel);
+        expect(v.gleise.every((g) => g.zeile < Gleis.zeilenMax), isTrue);
+      }
+    });
+  });
 }

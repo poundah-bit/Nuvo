@@ -65,6 +65,22 @@ class ZugInfoRepository extends ChangeNotifier {
     return rows.map(Bahnhof.fromMap).toList();
   }
 
+  /// Legt einen Bahnhof samt Gleisen aus einer Vorlage an. Gibt es das
+  /// Kürzel schon, werden nur fehlende Gleise ergänzt.
+  Future<int> legeVorlageAn(BahnhofVorlage v) async {
+    final vorhanden = await bahnhofMitKuerzel(v.kuerzel);
+    final id =
+        vorhanden?.id ?? await speichereBahnhof(Bahnhof(name: '', kuerzel: v.kuerzel));
+    final nummern = {for (final g in await gleise(id)) g.nummer};
+    for (final g in v.gleise) {
+      if (nummern.contains(g.nummer)) continue;
+      await speichereGleis(
+        Gleis(bahnhofId: id, nummer: g.nummer, spalte: g.spalte, zeile: g.zeile),
+      );
+    }
+    return id;
+  }
+
   /// Sucht einen Bahnhof über sein Kürzel (Groß-/Kleinschreibung egal).
   Future<Bahnhof?> bahnhofMitKuerzel(String kuerzel) async {
     final rows = await _db.query(
