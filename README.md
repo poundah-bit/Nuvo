@@ -31,7 +31,8 @@ Stifteingabe.
 **Übergabe:** Ein empfangener Datenstand ersetzt die eigenen Daten
 (`ZugInfoRepository.ersetzeDurch`). Vorher wird der alte Stand automatisch
 im Archiv abgelegt und bleibt unter „Archiv“ lesbar, z. B. für Notizen, die
-im neuen Stand fehlen. Das läuft in einer Transaktion: schlägt der Import
+im neuen Stand fehlen. Archivierte Stände werden nach 30 Tagen automatisch
+gelöscht (beim App-Start, nach jeder Übergabe und beim Öffnen des Archivs). Das läuft in einer Transaktion: schlägt der Import
 fehl, bleibt alles beim Alten.
 
 Löschen eines Bahnhofs oder Zuges löscht abhängige Gleise, Halte und

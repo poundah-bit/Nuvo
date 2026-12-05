@@ -24,6 +24,10 @@ class ZugInfoRepository extends ChangeNotifier {
 
   static const String dateiname = 'zug_info.db';
 
+  /// Archivierte Datenstände werden so lange aufbewahrt und danach
+  /// automatisch gelöscht (Vorgabe Rocco: 30 Tage).
+  static const Duration archivAufbewahrung = Duration(days: 30);
+
   /// Öffnet (oder erstellt) die Datenbank im App-eigenen Speicher.
   static Future<ZugInfoRepository> oeffnen({String? pfad}) async {
     final ziel = pfad ?? p.join(await getDatabasesPath(), dateiname);
@@ -39,7 +43,9 @@ class ZugInfoRepository extends ChangeNotifier {
         await batch.commit(noResult: true);
       },
     );
-    return ZugInfoRepository._(db);
+    final repo = ZugInfoRepository._(db);
+    await repo.raeumeArchivAuf();
+    return repo;
   }
 
   Future<void> schliessen() => _db.close();
@@ -334,11 +340,24 @@ class ZugInfoRepository extends ChangeNotifier {
         }
       }
     });
+    await raeumeArchivAuf();
     notifyListeners();
   }
 
-  /// Archivierte frühere Datenstände, neueste zuerst.
+  /// Löscht archivierte Stände, die älter als [archivAufbewahrung] sind.
+  /// Läuft beim Start der App, nach jeder Übergabe und beim Öffnen des Archivs.
+  Future<int> raeumeArchivAuf({DateTime? jetzt}) {
+    final grenze = (jetzt ?? DateTime.now()).subtract(archivAufbewahrung);
+    return _db.delete(
+      'archiv',
+      where: 'erstellt_am < ?',
+      whereArgs: [grenze.millisecondsSinceEpoch],
+    );
+  }
+
+  /// Archivierte frühere Datenstände der letzten 30 Tage, neueste zuerst.
   Future<List<ArchivEintrag>> archiv() async {
+    await raeumeArchivAuf();
     final rows = await _db.query('archiv', orderBy: 'erstellt_am DESC');
     return [
       for (final r in rows)

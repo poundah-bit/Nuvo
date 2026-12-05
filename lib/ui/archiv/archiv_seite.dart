@@ -24,7 +24,8 @@ class ArchivSeite extends StatelessWidget {
           if (eintraege.isEmpty) {
             return const LeerHinweis(
               'Noch keine archivierten Datenstände.\n'
-              'Bei einer Übergabe wird der alte Stand hier abgelegt.',
+              'Bei einer Übergabe wird der alte Stand hier abgelegt\n'
+              'und nach 30 Tagen automatisch gelöscht.',
               icon: Icons.inventory_2_outlined,
             );
           }
@@ -35,6 +36,13 @@ class ArchivSeite extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      'Archivierte Stände werden nach 30 Tagen automatisch '
+                      'gelöscht.',
+                    ),
+                  ),
                   for (final e in eintraege) _ArchivKarte(eintrag: e),
                 ],
               ),
