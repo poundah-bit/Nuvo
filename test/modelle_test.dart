@@ -1,0 +1,159 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zug_info/models/models.dart';
+
+void main() {
+  group('Grenzen', () {
+    test('Zugnummern 1 bis 99999', () {
+      expect(Grenzen.istGueltigeZugnummer(1), isTrue);
+      expect(Grenzen.istGueltigeZugnummer(99999), isTrue);
+      expect(Grenzen.istGueltigeZugnummer(0), isFalse);
+      expect(Grenzen.istGueltigeZugnummer(100000), isFalse);
+      expect(Grenzen.istGueltigeZugnummer(null), isFalse);
+    });
+
+    test('Gleise 1 bis 999', () {
+      expect(Grenzen.istGueltigesGleis(1), isTrue);
+      expect(Grenzen.istGueltigesGleis(999), isTrue);
+      expect(Grenzen.istGueltigesGleis(1000), isFalse);
+    });
+
+    test('Formular-Prüfungen', () {
+      expect(Pruefe.zugnummer('47110'), isNull);
+      expect(Pruefe.zugnummer(''), isNotNull);
+      expect(Pruefe.zugnummer('', pflicht: false), isNull);
+      expect(Pruefe.zugnummer('0'), isNotNull);
+      expect(Pruefe.gleis('101'), isNull);
+      expect(Pruefe.gleis('0'), isNotNull);
+      expect(Pruefe.dauer(''), isNull);
+      expect(Pruefe.dauer('15'), isNull);
+    });
+  });
+
+  group('Besonderheiten', () {
+    test('kodieren und dekodieren', () {
+      final werte = {Besonderheit.lueC, Besonderheit.kv};
+      final text = Besonderheit.kodiere(werte);
+      expect(text, 'KV,LUE_C');
+      expect(Besonderheit.dekodiere(text), werte);
+      expect(Besonderheit.dekodiere(''), isEmpty);
+      expect(Besonderheit.dekodiere('KV,UNBEKANNT'), {Besonderheit.kv});
+    });
+  });
+
+  group('Zug', () {
+    test('Map-Rundreise', () {
+      const z = Zug(
+        id: 3,
+        nummer: 47110,
+        besonderheiten: {Besonderheit.auSend, Besonderheit.lueD},
+        bemerkung: 'Test',
+      );
+      final z2 = Zug.fromMap(z.toMap());
+      expect(z2.id, 3);
+      expect(z2.nummer, 47110);
+      expect(z2.besonderheiten, z.besonderheiten);
+      expect(z2.bemerkung, 'Test');
+    });
+  });
+
+  group('Halt', () {
+    test('Durchfahrt hat keine Haltezeit', () {
+      const h = Halt(
+        zugId: 1,
+        bahnhofId: 1,
+        durchfahrt: true,
+        lokwechsel: true,
+        lokwechselDauer: 10,
+      );
+      expect(h.gesamtDauer, isNull);
+      expect(h.taetigkeiten, ['Durchfahrt']);
+    });
+
+    test('Dauern werden addiert', () {
+      const h = Halt(
+        zugId: 1,
+        bahnhofId: 1,
+        lokwechsel: true,
+        lokwechselDauer: 10,
+        personalwechsel: true,
+        personalwechselDauer: 5,
+        pause: true,
+      );
+      expect(h.gesamtDauer, 15);
+      expect(h.taetigkeiten, ['Lokwechsel 10 min', 'Personalwechsel 5 min', 'Pause']);
+    });
+
+    test('Map-Rundreise', () {
+      const h = Halt(
+        id: 7,
+        zugId: 1,
+        bahnhofId: 2,
+        gleisId: 5,
+        reihenfolge: 3,
+        pause: true,
+        pauseDauer: 20,
+        neueZugnummer: 12345,
+        bemerkung: 'x',
+      );
+      final h2 = Halt.fromMap(h.toMap());
+      expect(h2.toMap(), h.toMap());
+    });
+  });
+
+  group('Sperrung', () {
+    test('Bahnhofsgleis braucht ein Gleis', () {
+      const s = Sperrung(
+        ort: SperrungsOrt.bahnhofsgleis,
+        art: SperrungsArt.bgl,
+        bahnhofId: 1,
+      );
+      expect(s.istGueltig, isFalse);
+      expect(
+        const Sperrung(
+          ort: SperrungsOrt.bahnhofsgleis,
+          art: SperrungsArt.bgl,
+          bahnhofId: 1,
+          gleisId: 4,
+        ).istGueltig,
+        isTrue,
+      );
+    });
+
+    test('Strecke braucht zwei verschiedene Bahnhöfe', () {
+      const gleich = Sperrung(
+        ort: SperrungsOrt.strecke,
+        art: SperrungsArt.f,
+        bahnhofId: 1,
+        nachBahnhofId: 1,
+      );
+      const ok = Sperrung(
+        ort: SperrungsOrt.strecke,
+        art: SperrungsArt.uv,
+        bahnhofId: 1,
+        nachBahnhofId: 2,
+        streckengleis: 'Regelgleis',
+      );
+      expect(gleich.istGueltig, isFalse);
+      expect(ok.istGueltig, isTrue);
+    });
+
+    test('Map-Rundreise', () {
+      final s = Sperrung(
+        id: 9,
+        ort: SperrungsOrt.strecke,
+        art: SperrungsArt.x,
+        bahnhofId: 1,
+        nachBahnhofId: 2,
+        streckengleis: '1',
+        aktiv: false,
+        erstelltAm: DateTime.fromMillisecondsSinceEpoch(1700000000000),
+      );
+      final s2 = Sperrung.fromMap(s.toMap());
+      expect(s2.ort, SperrungsOrt.strecke);
+      expect(s2.art, SperrungsArt.x);
+      expect(s2.nachBahnhofId, 2);
+      expect(s2.aktiv, isFalse);
+      expect(s2.erstelltAm, s.erstelltAm);
+    });
+  });
+}

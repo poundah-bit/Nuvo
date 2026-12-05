@@ -1,0 +1,70 @@
+/// SQL-Schema der lokalen Datenbank (SQLite).
+///
+/// Bei Schemaänderungen [schemaVersion] erhöhen und eine Migration in
+/// `datenbank.dart` ergänzen.
+const int schemaVersion = 1;
+
+const List<String> schemaV1 = [
+  '''
+  CREATE TABLE bahnhof (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    kuerzel TEXT NOT NULL DEFAULT '',
+    infos TEXT NOT NULL DEFAULT '',
+    besonderheiten TEXT NOT NULL DEFAULT ''
+  )
+  ''',
+  '''
+  CREATE TABLE gleis (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    bahnhof_id INTEGER NOT NULL REFERENCES bahnhof(id) ON DELETE CASCADE,
+    nummer INTEGER NOT NULL CHECK (nummer BETWEEN 1 AND 999),
+    bemerkung TEXT NOT NULL DEFAULT '',
+    UNIQUE (bahnhof_id, nummer)
+  )
+  ''',
+  '''
+  CREATE TABLE zug (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nummer INTEGER NOT NULL UNIQUE CHECK (nummer BETWEEN 1 AND 99999),
+    besonderheiten TEXT NOT NULL DEFAULT '',
+    bemerkung TEXT NOT NULL DEFAULT ''
+  )
+  ''',
+  '''
+  CREATE TABLE halt (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    zug_id INTEGER NOT NULL REFERENCES zug(id) ON DELETE CASCADE,
+    bahnhof_id INTEGER NOT NULL REFERENCES bahnhof(id) ON DELETE CASCADE,
+    gleis_id INTEGER REFERENCES gleis(id) ON DELETE SET NULL,
+    reihenfolge INTEGER NOT NULL DEFAULT 0,
+    durchfahrt INTEGER NOT NULL DEFAULT 0,
+    lokwechsel INTEGER NOT NULL DEFAULT 0,
+    lokwechsel_dauer INTEGER,
+    personalwechsel INTEGER NOT NULL DEFAULT 0,
+    personalwechsel_dauer INTEGER,
+    pause INTEGER NOT NULL DEFAULT 0,
+    pause_dauer INTEGER,
+    neue_zugnummer INTEGER CHECK (neue_zugnummer IS NULL OR neue_zugnummer BETWEEN 1 AND 99999),
+    bemerkung TEXT NOT NULL DEFAULT ''
+  )
+  ''',
+  '''
+  CREATE TABLE sperrung (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ort TEXT NOT NULL,
+    art TEXT NOT NULL,
+    bahnhof_id INTEGER NOT NULL REFERENCES bahnhof(id) ON DELETE CASCADE,
+    gleis_id INTEGER REFERENCES gleis(id) ON DELETE CASCADE,
+    nach_bahnhof_id INTEGER REFERENCES bahnhof(id) ON DELETE CASCADE,
+    streckengleis TEXT NOT NULL DEFAULT '',
+    bemerkung TEXT NOT NULL DEFAULT '',
+    aktiv INTEGER NOT NULL DEFAULT 1,
+    erstellt_am INTEGER NOT NULL
+  )
+  ''',
+  'CREATE INDEX idx_halt_zug ON halt(zug_id, reihenfolge)',
+  'CREATE INDEX idx_halt_bahnhof ON halt(bahnhof_id)',
+  'CREATE INDEX idx_gleis_bahnhof ON gleis(bahnhof_id, nummer)',
+  'CREATE INDEX idx_sperrung_bahnhof ON sperrung(bahnhof_id)',
+];

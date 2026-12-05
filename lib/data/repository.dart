@@ -1,0 +1,307 @@
+import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+
+import '../models/models.dart';
+import 'schema.dart';
+
+/// Fehler, die dem Nutzer als verständlicher Text gezeigt werden können.
+class DatenFehler implements Exception {
+  DatenFehler(this.meldung);
+  final String meldung;
+  @override
+  String toString() => meldung;
+}
+
+/// Zugriff auf die lokale SQLite-Datenbank.
+///
+/// Alle schreibenden Methoden benachrichtigen Zuhörer, damit Listen sich
+/// automatisch neu laden.
+class ZugInfoRepository extends ChangeNotifier {
+  ZugInfoRepository._(this._db);
+
+  final Database _db;
+
+  static const String dateiname = 'zug_info.db';
+
+  /// Öffnet (oder erstellt) die Datenbank im App-eigenen Speicher.
+  static Future<ZugInfoRepository> oeffnen({String? pfad}) async {
+    final ziel = pfad ?? p.join(await getDatabasesPath(), dateiname);
+    final db = await openDatabase(
+      ziel,
+      version: schemaVersion,
+      onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+      onCreate: (db, version) async {
+        final batch = db.batch();
+        for (final sql in schemaV1) {
+          batch.execute(sql);
+        }
+        await batch.commit(noResult: true);
+      },
+    );
+    return ZugInfoRepository._(db);
+  }
+
+  Future<void> schliessen() => _db.close();
+
+  // ---------------------------------------------------------------------------
+  // Bahnhöfe
+  // ---------------------------------------------------------------------------
+
+  Future<List<Bahnhof>> bahnhoefe({String suche = ''}) async {
+    final s = suche.trim();
+    final rows = await _db.query(
+      'bahnhof',
+      where: s.isEmpty ? null : 'name LIKE ? OR kuerzel LIKE ?',
+      whereArgs: s.isEmpty ? null : ['%$s%', '%$s%'],
+      orderBy: 'name COLLATE NOCASE',
+    );
+    return rows.map(Bahnhof.fromMap).toList();
+  }
+
+  Future<Bahnhof?> bahnhof(int id) async {
+    final rows = await _db.query('bahnhof', where: 'id = ?', whereArgs: [id]);
+    return rows.isEmpty ? null : Bahnhof.fromMap(rows.first);
+  }
+
+  Future<int> speichereBahnhof(Bahnhof b) async {
+    if (b.name.trim().isEmpty) throw DatenFehler('Bahnhofsname fehlt');
+    final id = await _speichere('bahnhof', b.id, b.toMap());
+    notifyListeners();
+    return id;
+  }
+
+  Future<void> loescheBahnhof(int id) async {
+    await _db.delete('bahnhof', where: 'id = ?', whereArgs: [id]);
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Gleise
+  // ---------------------------------------------------------------------------
+
+  Future<List<Gleis>> gleise(int bahnhofId) async {
+    final rows = await _db.query(
+      'gleis',
+      where: 'bahnhof_id = ?',
+      whereArgs: [bahnhofId],
+      orderBy: 'nummer',
+    );
+    return rows.map(Gleis.fromMap).toList();
+  }
+
+  /// Alle Gleise, nach Id abrufbar (für Anzeigen in Listen).
+  Future<Map<int, Gleis>> gleiseNachId() async {
+    final rows = await _db.query('gleis');
+    return {for (final g in rows.map(Gleis.fromMap)) g.id!: g};
+  }
+
+  Future<int> speichereGleis(Gleis g) async {
+    if (!Grenzen.istGueltigesGleis(g.nummer)) {
+      throw DatenFehler('Gleisnummer muss zwischen 1 und 999 liegen');
+    }
+    final doppelt = await _db.query(
+      'gleis',
+      where: 'bahnhof_id = ? AND nummer = ? AND id IS NOT ?',
+      whereArgs: [g.bahnhofId, g.nummer, g.id],
+    );
+    if (doppelt.isNotEmpty) {
+      throw DatenFehler('Gleis ${g.nummer} gibt es in diesem Bahnhof schon');
+    }
+    final id = await _speichere('gleis', g.id, g.toMap());
+    notifyListeners();
+    return id;
+  }
+
+  Future<void> loescheGleis(int id) async {
+    await _db.delete('gleis', where: 'id = ?', whereArgs: [id]);
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Züge und Halte
+  // ---------------------------------------------------------------------------
+
+  /// Züge, gefiltert nach dem Anfang der Zugnummer (z. B. "47" findet 47110).
+  Future<List<Zug>> zuege({String suche = ''}) async {
+    final s = suche.trim();
+    final rows = await _db.query(
+      'zug',
+      where: s.isEmpty ? null : 'CAST(nummer AS TEXT) LIKE ?',
+      whereArgs: s.isEmpty ? null : ['$s%'],
+      orderBy: 'nummer',
+    );
+    return rows.map(Zug.fromMap).toList();
+  }
+
+  Future<Zug?> zug(int id) async {
+    final rows = await _db.query('zug', where: 'id = ?', whereArgs: [id]);
+    return rows.isEmpty ? null : Zug.fromMap(rows.first);
+  }
+
+  Future<int> speichereZug(Zug z) async {
+    if (!Grenzen.istGueltigeZugnummer(z.nummer)) {
+      throw DatenFehler('Zugnummer muss zwischen 1 und 99999 liegen');
+    }
+    final doppelt = await _db.query(
+      'zug',
+      where: 'nummer = ? AND id IS NOT ?',
+      whereArgs: [z.nummer, z.id],
+    );
+    if (doppelt.isNotEmpty) {
+      throw DatenFehler('Zug ${z.nummer} gibt es schon');
+    }
+    final id = await _speichere('zug', z.id, z.toMap());
+    notifyListeners();
+    return id;
+  }
+
+  Future<void> loescheZug(int id) async {
+    await _db.delete('zug', where: 'id = ?', whereArgs: [id]);
+    notifyListeners();
+  }
+
+  Future<List<Halt>> halte(int zugId) async {
+    final rows = await _db.query(
+      'halt',
+      where: 'zug_id = ?',
+      whereArgs: [zugId],
+      orderBy: 'reihenfolge, id',
+    );
+    return rows.map(Halt.fromMap).toList();
+  }
+
+  /// Alle Halte an einem Bahnhof, zusammen mit dem jeweiligen Zug.
+  Future<List<(Zug, Halt)>> halteAmBahnhof(int bahnhofId) async {
+    final rows = await _db.rawQuery(
+      '''
+      SELECT h.*, z.nummer AS z_nummer, z.besonderheiten AS z_besonderheiten,
+             z.bemerkung AS z_bemerkung
+      FROM halt h JOIN zug z ON z.id = h.zug_id
+      WHERE h.bahnhof_id = ?
+      ORDER BY z.nummer
+      ''',
+      [bahnhofId],
+    );
+    return [
+      for (final r in rows)
+        (
+          Zug(
+            id: r['zug_id'] as int,
+            nummer: r['z_nummer'] as int,
+            besonderheiten: Besonderheit.dekodiere(
+              r['z_besonderheiten'] as String?,
+            ),
+            bemerkung: (r['z_bemerkung'] as String?) ?? '',
+          ),
+          Halt.fromMap(r),
+        ),
+    ];
+  }
+
+  /// Anzahl der Halte je Zug (für die Zugliste).
+  Future<Map<int, int>> anzahlHalte() async {
+    final rows = await _db.rawQuery(
+      'SELECT zug_id, COUNT(*) AS n FROM halt GROUP BY zug_id',
+    );
+    return {for (final r in rows) r['zug_id'] as int: r['n'] as int};
+  }
+
+  Future<int> speichereHalt(Halt h) async {
+    if (h.neueZugnummer != null &&
+        !Grenzen.istGueltigeZugnummer(h.neueZugnummer)) {
+      throw DatenFehler('Neue Zugnummer muss zwischen 1 und 99999 liegen');
+    }
+    var halt = h;
+    if (halt.id == null) {
+      // Neue Halte kommen ans Ende des Laufwegs.
+      final r = await _db.rawQuery(
+        'SELECT COALESCE(MAX(reihenfolge), -1) + 1 AS n FROM halt WHERE zug_id = ?',
+        [halt.zugId],
+      );
+      halt = halt.copyWith(reihenfolge: r.first['n'] as int);
+    }
+    final id = await _speichere('halt', halt.id, halt.toMap());
+    notifyListeners();
+    return id;
+  }
+
+  Future<void> loescheHalt(int id) async {
+    await _db.delete('halt', where: 'id = ?', whereArgs: [id]);
+    notifyListeners();
+  }
+
+  /// Speichert die neue Reihenfolge der Halte eines Zuges.
+  Future<void> ordneHalte(List<Halt> halte) async {
+    final batch = _db.batch();
+    for (var i = 0; i < halte.length; i++) {
+      batch.update(
+        'halt',
+        {'reihenfolge': i},
+        where: 'id = ?',
+        whereArgs: [halte[i].id],
+      );
+    }
+    await batch.commit(noResult: true);
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Sperrungen
+  // ---------------------------------------------------------------------------
+
+  /// Sperrungen, neueste zuerst. Mit [bahnhofId] nur die, die diesen Bahnhof
+  /// betreffen (als Bahnhofsgleis oder als Ende einer Strecke).
+  Future<List<Sperrung>> sperrungen({
+    bool nurAktive = false,
+    int? bahnhofId,
+  }) async {
+    final bedingungen = <String>[];
+    final args = <Object?>[];
+    if (nurAktive) bedingungen.add('aktiv = 1');
+    if (bahnhofId != null) {
+      bedingungen.add('(bahnhof_id = ? OR nach_bahnhof_id = ?)');
+      args.addAll([bahnhofId, bahnhofId]);
+    }
+    final rows = await _db.query(
+      'sperrung',
+      where: bedingungen.isEmpty ? null : bedingungen.join(' AND '),
+      whereArgs: args.isEmpty ? null : args,
+      orderBy: 'aktiv DESC, erstellt_am DESC',
+    );
+    return rows.map(Sperrung.fromMap).toList();
+  }
+
+  Future<int> speichereSperrung(Sperrung s) async {
+    if (!s.istGueltig) {
+      throw DatenFehler(
+        s.ort == SperrungsOrt.bahnhofsgleis
+            ? 'Bitte ein Gleis wählen'
+            : 'Bitte zwei verschiedene Bahnhöfe für die Strecke wählen',
+      );
+    }
+    final id = await _speichere('sperrung', s.id, s.toMap());
+    notifyListeners();
+    return id;
+  }
+
+  Future<void> loescheSperrung(int id) async {
+    await _db.delete('sperrung', where: 'id = ?', whereArgs: [id]);
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------------------------
+
+  Future<int> _speichere(
+    String tabelle,
+    int? id,
+    Map<String, Object?> daten,
+  ) async {
+    final werte = Map<String, Object?>.of(daten)..remove('id');
+    if (id == null) {
+      return _db.insert(tabelle, werte);
+    }
+    await _db.update(tabelle, werte, where: 'id = ?', whereArgs: [id]);
+    return id;
+  }
+}
