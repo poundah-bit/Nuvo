@@ -26,6 +26,14 @@ Stifteingabe.
 | `gleis`    | Bahnhof, Gleisnummer (1–999, je Bahnhof eindeutig), Bemerkung |
 | `sperrung` | Art (UV, X, BGL, F), Ort: Bahnhofsgleis (Bahnhof + Gleis) oder Strecke (von/nach Bahnhof + Streckengleis), aktiv/aufgehoben, Bemerkung |
 
+| `archiv`   | Frühere komplette Datenstände dieses Geräts als JSON, mit Zeitpunkt und Anlass |
+
+**Übergabe:** Ein empfangener Datenstand ersetzt die eigenen Daten
+(`ZugInfoRepository.ersetzeDurch`). Vorher wird der alte Stand automatisch
+im Archiv abgelegt und bleibt unter „Archiv“ lesbar, z. B. für Notizen, die
+im neuen Stand fehlen. Das läuft in einer Transaktion: schlägt der Import
+fehl, bleibt alles beim Alten.
+
 Löschen eines Bahnhofs oder Zuges löscht abhängige Gleise, Halte und
 Sperrungen mit.
 
@@ -61,5 +69,5 @@ flutter build apk --release
 
 ## Noch nicht enthalten
 
-- Datenaustausch zwischen Tablets per Bluetooth/NFC bei Dienstübergabe
-- Export/Import
+- Die Übertragung zwischen Tablets bei Dienstübergabe (Senden/Empfangen).
+  Datenformat, Archivierung und Ersetzen sind vorbereitet.

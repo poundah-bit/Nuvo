@@ -156,4 +156,29 @@ void main() {
       expect(s2.erstelltAm, s.erstelltAm);
     });
   });
+
+  group('Datenstand', () {
+    test('JSON-Rundreise', () {
+      final stand = Datenstand(
+        erstelltAm: DateTime.fromMillisecondsSinceEpoch(1700000000000),
+        tabellen: {
+          'bahnhof': [const Bahnhof(id: 1, name: 'A', infos: 'Notiz').toMap()],
+          'zug': [const Zug(id: 2, nummer: 4711, bemerkung: 'alt').toMap()],
+        },
+      );
+      final zurueck = Datenstand.dekodiere(stand.kodiere());
+      expect(zurueck.erstelltAm, stand.erstelltAm);
+      expect(zurueck.anzahl('bahnhof'), 1);
+      expect(zurueck.anzahl('halt'), 0);
+      expect(Bahnhof.fromMap(zurueck.tabellen['bahnhof']!.first).infos, 'Notiz');
+      expect(Zug.fromMap(zurueck.tabellen['zug']!.first).nummer, 4711);
+    });
+
+    test('unbekanntes Format wird abgelehnt', () {
+      expect(
+        () => Datenstand.fromJson({'format': 99, 'erstellt_am': 0}),
+        throwsFormatException,
+      );
+    });
+  });
 }

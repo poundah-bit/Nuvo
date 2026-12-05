@@ -4,6 +4,16 @@
 /// `datenbank.dart` ergänzen.
 const int schemaVersion = 1;
 
+/// Tabellen mit Nutzdaten, in der Reihenfolge, in der sie eingefügt werden
+/// müssen (Fremdschlüssel). Gelöscht wird in umgekehrter Reihenfolge.
+const List<String> datenTabellen = [
+  'bahnhof',
+  'gleis',
+  'zug',
+  'halt',
+  'sperrung',
+];
+
 const List<String> schemaV1 = [
   '''
   CREATE TABLE bahnhof (
@@ -61,6 +71,16 @@ const List<String> schemaV1 = [
     bemerkung TEXT NOT NULL DEFAULT '',
     aktiv INTEGER NOT NULL DEFAULT 1,
     erstellt_am INTEGER NOT NULL
+  )
+  ''',
+  // Frühere Datenstände dieses Geräts, z. B. vor einer Dienstübergabe.
+  // `daten` enthält den kompletten Stand als JSON (siehe Datenstand).
+  '''
+  CREATE TABLE archiv (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    erstellt_am INTEGER NOT NULL,
+    anlass TEXT NOT NULL DEFAULT '',
+    daten TEXT NOT NULL
   )
   ''',
   'CREATE INDEX idx_halt_zug ON halt(zug_id, reihenfolge)',

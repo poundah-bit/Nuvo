@@ -291,6 +291,74 @@ class ZugInfoRepository extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------------------
+  // Datenstand, Übergabe und Archiv
+  // ---------------------------------------------------------------------------
+
+  /// Liest den kompletten aktuellen Datenstand (für Übergabe oder Archiv).
+  Future<Datenstand> exportiere() => _exportiere(_db);
+
+  static Future<Datenstand> _exportiere(DatabaseExecutor db) async {
+    return Datenstand(
+      erstelltAm: DateTime.now(),
+      tabellen: {
+        for (final t in datenTabellen)
+          t: (await db.query(t, orderBy: 'id'))
+              .map((r) => Map<String, Object?>.of(r))
+              .toList(),
+      },
+    );
+  }
+
+  /// Ersetzt alle eigenen Daten durch einen empfangenen Datenstand.
+  ///
+  /// Der bisherige Stand wird vorher im Archiv gespeichert und bleibt dort
+  /// abrufbar. Alles läuft in einer Transaktion: Schlägt der Import fehl,
+  /// bleiben die alten Daten unverändert.
+  Future<void> ersetzeDurch(
+    Datenstand neu, {
+    String anlass = 'Vor Übergabe',
+  }) async {
+    await _db.transaction((txn) async {
+      final alt = await _exportiere(txn);
+      await txn.insert('archiv', {
+        'erstellt_am': alt.erstelltAm.millisecondsSinceEpoch,
+        'anlass': anlass,
+        'daten': alt.kodiere(),
+      });
+      for (final t in datenTabellen.reversed) {
+        await txn.delete(t);
+      }
+      for (final t in datenTabellen) {
+        for (final zeile in neu.tabellen[t] ?? const <Map<String, Object?>>[]) {
+          await txn.insert(t, zeile);
+        }
+      }
+    });
+    notifyListeners();
+  }
+
+  /// Archivierte frühere Datenstände, neueste zuerst.
+  Future<List<ArchivEintrag>> archiv() async {
+    final rows = await _db.query('archiv', orderBy: 'erstellt_am DESC');
+    return [
+      for (final r in rows)
+        ArchivEintrag(
+          id: r['id'] as int,
+          erstelltAm: DateTime.fromMillisecondsSinceEpoch(
+            r['erstellt_am'] as int,
+          ),
+          anlass: r['anlass'] as String,
+          daten: Datenstand.dekodiere(r['daten'] as String),
+        ),
+    ];
+  }
+
+  Future<void> loescheArchivEintrag(int id) async {
+    await _db.delete('archiv', where: 'id = ?', whereArgs: [id]);
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------------------------
 
   Future<int> _speichere(
     String tabelle,

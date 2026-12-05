@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/repository.dart';
+import 'archiv/archiv_seite.dart';
 import 'bahnhoefe/bahnhoefe_seite.dart';
 import 'sperrungen/sperrungen_seite.dart';
 import 'widgets/repo_scope.dart';
@@ -66,11 +67,17 @@ class _HauptrahmenState extends State<Hauptrahmen> {
     (Icons.train_outlined, Icons.train, 'Züge'),
     (Icons.location_city_outlined, Icons.location_city, 'Bahnhöfe'),
     (Icons.block_outlined, Icons.block, 'Sperrungen'),
+    (Icons.inventory_2_outlined, Icons.inventory_2, 'Archiv'),
   ];
 
   @override
   Widget build(BuildContext context) {
-    const seiten = [ZuegeSeite(), BahnhoefeSeite(), SperrungenSeite()];
+    const seiten = [
+      ZuegeSeite(),
+      BahnhoefeSeite(),
+      SperrungenSeite(),
+      ArchivSeite(),
+    ];
     final inhalt = IndexedStack(index: _index, children: seiten);
     final breite = MediaQuery.sizeOf(context).width;
 
