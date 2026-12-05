@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/repository.dart';
 import '../../models/models.dart';
+import '../gleisbild/gleisbild_editor.dart';
 import '../sperrungen/sperrung_formular.dart';
 import '../sperrungen/sperrung_karte.dart';
 import '../widgets/bausteine.dart';
@@ -95,6 +96,16 @@ class _BahnhofAnsicht extends StatelessWidget {
                 ),
               ),
             ),
+            IconButton.filledTonal(
+              tooltip: 'Gleisbild bearbeiten',
+              iconSize: 28,
+              onPressed: () => oeffneFormular<void>(
+                context,
+                GleisbildEditor(bahnhofId: b.id!),
+              ),
+              icon: const Icon(Icons.grid_view),
+            ),
+            const SizedBox(width: 8),
             IconButton.filledTonal(
               tooltip: 'Bearbeiten',
               iconSize: 28,

@@ -82,6 +82,8 @@ class _BahnhofFormularState extends State<BahnhofFormular> {
           ),
           validator: Pruefe.kuerzel,
         ),
+      ],
+      felderRechts: [
         TextFeld(controller: _infos, label: 'Infos', zeilen: 3),
         TextFeld(
           controller: _besonderheiten,

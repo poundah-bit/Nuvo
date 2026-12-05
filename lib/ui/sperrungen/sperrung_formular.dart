@@ -147,32 +147,26 @@ class _SperrungFormularState extends State<SperrungFormular> {
       onSpeichern: _speichern,
       speichertGerade: _speichert,
       felder: [
-        Text('Art', style: Theme.of(context).textTheme.titleMedium),
+        Text('Art', style: Theme.of(context).textTheme.titleSmall),
         SegmentedButton<SperrungsArt>(
           segments: [
             for (final a in SperrungsArt.values)
               ButtonSegment(
                 value: a,
-                label: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(a.code, style: const TextStyle(fontSize: 20)),
+                label: Text(
+                  a.code,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
           ],
           selected: {_art},
           onSelectionChanged: (s) => setState(() => _art = s.first),
         ),
-        Text('Ort', style: Theme.of(context).textTheme.titleMedium),
+        Text('Ort', style: Theme.of(context).textTheme.titleSmall),
         SegmentedButton<SperrungsOrt>(
           segments: [
             for (final o in SperrungsOrt.values)
-              ButtonSegment(
-                value: o,
-                label: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(o.label, style: const TextStyle(fontSize: 18)),
-                ),
-              ),
+              ButtonSegment(value: o, label: Text(o.label)),
           ],
           selected: {_ort},
           onSelectionChanged: (s) => setState(() => _ort = s.first),
@@ -190,6 +184,8 @@ class _SperrungFormularState extends State<SperrungFormular> {
             if (id != null) _ladeGleise(id);
           },
         ),
+      ],
+      felderRechts: [
         if (istStrecke) ...[
           _bahnhofAuswahl(
             label: 'Nach Bahnhof',
@@ -226,7 +222,7 @@ class _SperrungFormularState extends State<SperrungFormular> {
           ),
         TextFeld(controller: _bemerkung, label: 'Bemerkung', zeilen: 2),
         SwitchListTile(
-          title: const Text('Sperrung aktiv', style: TextStyle(fontSize: 18)),
+          title: const Text('Sperrung aktiv'),
           subtitle: const Text('Ausschalten, wenn die Sperrung aufgehoben ist'),
           value: _aktiv,
           contentPadding: EdgeInsets.zero,

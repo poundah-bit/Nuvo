@@ -5,6 +5,7 @@ import '../data/repository.dart';
 import 'archiv/archiv_seite.dart';
 import 'bahnhoefe/bahnhoefe_seite.dart';
 import 'sperrungen/sperrungen_seite.dart';
+import 'uebersicht/uebersicht_seite.dart';
 import 'widgets/repo_scope.dart';
 import 'zuege/zuege_seite.dart';
 
@@ -24,16 +25,19 @@ class ZugInfoApp extends StatelessWidget {
         seedColor: const Color(0xFF00507A),
         brightness: helligkeit,
       ),
-      // Große Ziele für Finger und Stift.
-      visualDensity: VisualDensity.comfortable,
-      materialTapTargetSize: MaterialTapTargetSize.padded,
+      // Kompakt (Rocco): auf dem großen Tablet soll alles ohne Scrollen
+      // passen. Der Stift trifft auch kleinere Ziele zuverlässig.
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       inputDecorationTheme: const InputDecorationThemeData(
         border: OutlineInputBorder(),
         filled: true,
-        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        isDense: true,
+        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       ),
       listTileTheme: const ListTileThemeData(
-        contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+        dense: true,
+        contentPadding: EdgeInsets.symmetric(horizontal: 12),
       ),
     );
   }
@@ -64,7 +68,7 @@ class ZugInfoApp extends StatelessWidget {
   }
 }
 
-/// Navigation zwischen Zügen, Bahnhöfen und Sperrungen.
+/// Navigation zwischen Übersicht, Zügen, Bahnhöfen, Sperrungen und Archiv.
 class Hauptrahmen extends StatefulWidget {
   const Hauptrahmen({super.key});
 
@@ -76,6 +80,7 @@ class _HauptrahmenState extends State<Hauptrahmen> {
   int _index = 0;
 
   static const _ziele = [
+    (Icons.view_quilt_outlined, Icons.view_quilt, 'Übersicht'),
     (Icons.train_outlined, Icons.train, 'Züge & Wg'),
     (Icons.location_city_outlined, Icons.location_city, 'Bahnhöfe'),
     (Icons.block_outlined, Icons.block, 'Sperrungen'),
@@ -85,6 +90,7 @@ class _HauptrahmenState extends State<Hauptrahmen> {
   @override
   Widget build(BuildContext context) {
     const seiten = [
+      UebersichtSeite(),
       ZuegeSeite(),
       BahnhoefeSeite(),
       SperrungenSeite(),
@@ -118,10 +124,10 @@ class _HauptrahmenState extends State<Hauptrahmen> {
             selectedIndex: _index,
             onDestinationSelected: (i) => setState(() => _index = i),
             labelType: NavigationRailLabelType.all,
-            minWidth: 96,
+            minWidth: 72,
             leading: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Icon(Icons.directions_railway, size: 36),
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Icon(Icons.directions_railway, size: 28),
             ),
             trailingAtBottom: true,
             trailing: const Padding(
@@ -131,8 +137,8 @@ class _HauptrahmenState extends State<Hauptrahmen> {
             destinations: [
               for (final (aus, an, label) in _ziele)
                 NavigationRailDestination(
-                  icon: Icon(aus, size: 30),
-                  selectedIcon: Icon(an, size: 30),
+                  icon: Icon(aus, size: 24),
+                  selectedIcon: Icon(an, size: 24),
                   label: Text(label),
                 ),
             ],
