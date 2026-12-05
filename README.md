@@ -7,9 +7,12 @@ Stifteingabe.
 
 ## Eigenschaften
 
-- **Komplett offline.** Die Release-APK hat keine `INTERNET`-Permission
-  (wird im Manifest ausdrücklich entfernt und im CI-Build geprüft).
-  App-Backups sind abgeschaltet (`allowBackup=false`), damit die Daten das
+- **Offline.** Der App-Code sendet keine Daten. Die `INTERNET`-Berechtigung
+  ist nur für den einmaligen, per Knopf ausgelösten Download des
+  Handschrift-Modells (ML Kit Digital Ink, Deutsch) vorhanden; Android kennt
+  keine Berechtigung nur für einen Download (Entscheidung Rocco, 2026-12-05).
+  Unverschlüsselte Verbindungen sind verboten (`network_security_config`),
+  der CI-Build zeigt alle Berechtigungen in der Zusammenfassung an. App-Backups sind abgeschaltet (`allowBackup=false`), damit die Daten das
   Gerät nicht über Cloud-Backups verlassen.
 - **Lokale Datenbank** (SQLite über `sqflite`) im App-eigenen Speicher.
 - **Tablet-Layout:** Navigationsleiste links, Liste und Details nebeneinander
