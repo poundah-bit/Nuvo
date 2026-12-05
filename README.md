@@ -26,7 +26,7 @@ Stifteingabe.
 | `zug`      | Zugnummer (1–99999, eindeutig), Besonderheiten (auSend, KV, LÜ B/C/D), Bemerkung |
 | `halt`     | Zug × Bahnhof: Gleis (optional), Reihenfolge im Laufweg, Durchfahrt, Lokwechsel/Personalwechsel/Pause je mit Dauer in Minuten, Uhrzeit für Personalwechsel und Pause (bekannt oder „geschätzt“), neue Zugnummer ab diesem Bahnhof, Bemerkung |
 | `bahnhof`  | Name und/oder Kürzel (2–4 Buchstaben, optional -Ziffer, z. B. DG, BHG, BHWX-1), Infos, aktuelle Besonderheiten. Höchstens 5 je Arbeitsplatz |
-| `gleis`    | Bahnhof, Gleisnummer (1–999, je Bahnhof eindeutig), Bemerkung |
+| `gleis`    | Bahnhof, Gleisnummer (1–999, je Bahnhof eindeutig), Bemerkung, Lage im schematischen Gleisbild (Spalte links/Mitte/rechts, Zeile 1–14) |
 | `sperrung` | Art (UV, X, BGL, F), Ort: Bahnhofsgleis (Bahnhof + Gleis) oder Strecke (von/nach Bahnhof + Streckengleis), aktiv/aufgehoben, Bemerkung |
 
 | `notiz`    | Notiz zu Zug, Bahnhof oder allgemein: handschriftlich als Bild (PNG) und/oder Text, Kennzeichen „per Handschrifterkennung“, Zeitstempel |

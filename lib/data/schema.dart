@@ -31,6 +31,10 @@ const List<String> schemaV1 = [
     bahnhof_id INTEGER NOT NULL REFERENCES bahnhof(id) ON DELETE CASCADE,
     nummer INTEGER NOT NULL CHECK (nummer BETWEEN 1 AND 999),
     bemerkung TEXT NOT NULL DEFAULT '',
+    -- Lage im schematischen Gleisbild (optional): 0 links, 1 Mitte, 2 rechts
+    spalte INTEGER CHECK (spalte IS NULL OR spalte BETWEEN 0 AND 2),
+    -- Zeile von oben, 0 bis 13
+    zeile INTEGER CHECK (zeile IS NULL OR zeile BETWEEN 0 AND 13),
     UNIQUE (bahnhof_id, nummer)
   )
   ''',

@@ -65,6 +65,16 @@ class ZugInfoRepository extends ChangeNotifier {
     return rows.map(Bahnhof.fromMap).toList();
   }
 
+  /// Sucht einen Bahnhof über sein Kürzel (Groß-/Kleinschreibung egal).
+  Future<Bahnhof?> bahnhofMitKuerzel(String kuerzel) async {
+    final rows = await _db.query(
+      'bahnhof',
+      where: 'kuerzel = ? COLLATE NOCASE',
+      whereArgs: [kuerzel.trim()],
+    );
+    return rows.isEmpty ? null : Bahnhof.fromMap(rows.first);
+  }
+
   Future<Bahnhof?> bahnhof(int id) async {
     final rows = await _db.query('bahnhof', where: 'id = ?', whereArgs: [id]);
     return rows.isEmpty ? null : Bahnhof.fromMap(rows.first);
@@ -120,6 +130,22 @@ class ZugInfoRepository extends ChangeNotifier {
   Future<int> speichereGleis(Gleis g) async {
     if (!Grenzen.istGueltigesGleis(g.nummer)) {
       throw DatenFehler('Gleisnummer muss zwischen 1 und 999 liegen');
+    }
+    if (g.zeile != null && (g.zeile! < 0 || g.zeile! >= Gleis.zeilenMax)) {
+      throw DatenFehler('Zeile im Gleisbild: 1 bis ${Gleis.zeilenMax}');
+    }
+    if (g.hatLage) {
+      final belegt = await _db.query(
+        'gleis',
+        where: 'bahnhof_id = ? AND spalte = ? AND zeile = ? AND id IS NOT ?',
+        whereArgs: [g.bahnhofId, g.spalte!.wert, g.zeile, g.id],
+      );
+      if (belegt.isNotEmpty) {
+        throw DatenFehler(
+          'An dieser Stelle im Gleisbild liegt schon Gleis '
+          '${belegt.first['nummer']}',
+        );
+      }
     }
     final doppelt = await _db.query(
       'gleis',

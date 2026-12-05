@@ -254,4 +254,21 @@ void main() {
       expect(zurueck.geaendertAm, n.geaendertAm);
     });
   });
+
+  group('Gleis im Gleisbild', () {
+    test('Lage übersteht die Map-Rundreise', () {
+      const g = Gleis(
+        id: 1,
+        bahnhofId: 2,
+        nummer: 114,
+        spalte: GleisSpalte.rechts,
+        zeile: 3,
+      );
+      final g2 = Gleis.fromMap(g.toMap());
+      expect(g2.spalte, GleisSpalte.rechts);
+      expect(g2.zeile, 3);
+      expect(g2.hatLage, isTrue);
+      expect(const Gleis(bahnhofId: 1, nummer: 1).hatLage, isFalse);
+    });
+  });
 }

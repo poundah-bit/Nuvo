@@ -123,22 +123,31 @@ class _GleisDialogState extends State<_GleisDialog> {
   late final _bemerkung = TextEditingController(
     text: widget.gleis?.bemerkung ?? '',
   );
+  // Zeile wird 1-basiert angezeigt, aber 0-basiert gespeichert.
+  late final _zeile = TextEditingController(
+    text: widget.gleis?.zeile == null ? '' : '${widget.gleis!.zeile! + 1}',
+  );
+  late GleisSpalte? _spalte = widget.gleis?.spalte;
 
   @override
   void dispose() {
     _nummer.dispose();
     _bemerkung.dispose();
+    _zeile.dispose();
     super.dispose();
   }
 
   Future<void> _speichern() async {
     if (!_form.currentState!.validate()) return;
     final repo = RepoScope.of(context);
+    final zeile = int.tryParse(_zeile.text.trim());
     final g = Gleis(
       id: widget.gleis?.id,
       bahnhofId: widget.bahnhofId,
       nummer: int.parse(_nummer.text.trim()),
       bemerkung: _bemerkung.text.trim(),
+      spalte: _spalte,
+      zeile: _spalte == null || zeile == null ? null : zeile - 1,
     );
     final id = await mitFehlerMeldung(context, () => repo.speichereGleis(g));
     if (id == null || !mounted) return;
@@ -165,6 +174,38 @@ class _GleisDialogState extends State<_GleisDialog> {
               ),
               const SizedBox(height: 16),
               TextFeld(controller: _bemerkung, label: 'Bemerkung (optional)'),
+              const SizedBox(height: 16),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Lage im Gleisbild',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+              const SizedBox(height: 8),
+              SegmentedButton<GleisSpalte?>(
+                segments: [
+                  const ButtonSegment(value: null, label: Text('keine')),
+                  for (final sp in GleisSpalte.values)
+                    ButtonSegment(value: sp, label: Text(sp.label)),
+                ],
+                selected: {_spalte},
+                onSelectionChanged: (s) => setState(() => _spalte = s.first),
+              ),
+              if (_spalte != null) ...[
+                const SizedBox(height: 16),
+                ZahlFeld(
+                  controller: _zeile,
+                  label: 'Zeile von oben (1–${Gleis.zeilenMax})',
+                  maxStellen: 2,
+                  validator: (v) {
+                    final n = int.tryParse((v ?? '').trim());
+                    return n == null || n < 1 || n > Gleis.zeilenMax
+                        ? 'Zeile 1 bis ${Gleis.zeilenMax}'
+                        : null;
+                  },
+                ),
+              ],
             ],
           ),
         ),
