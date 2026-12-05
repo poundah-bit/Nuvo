@@ -1,22 +1,62 @@
 import 'enums.dart';
 import 'validierung.dart';
 
-/// Ein Zug, identifiziert über seine (bis zu 5-stellige) Zugnummer.
+/// Eine Einheit auf dem Gleis: Zug (Z), Rangierabteilung (RAbt) oder
+/// abgestellte Wagen (Wg). Die Klasse heißt aus historischen Gründen `Zug`.
+///
+/// Züge haben eine (bis zu 5-stellige) Nummer, eindeutig je Art. Bei RAbt und
+/// Wg ist die Nummer optional (Annahme, bei Rocco noch offen).
 class Zug {
   const Zug({
     this.id,
-    required this.nummer,
+    this.art = Einheitsart.zug,
+    this.nummer,
+    this.richtung,
+    this.ziel = '',
+    this.gattung = '',
     this.besonderheiten = const <Besonderheit>{},
     this.bemerkung = '',
   });
 
   final int? id;
-  final int nummer;
+  final Einheitsart art;
+  final int? nummer;
+
+  /// Fahrtrichtung im Gleisbild (nur Z und RAbt).
+  final Richtung? richtung;
+
+  /// Ziel-Kürzel, z. B. XPWG; darf außerhalb des Arbeitsbereichs liegen.
+  final String ziel;
+
+  /// Gattung, z. B. Bauz oder Sperrf (frei, optional, nur Züge).
+  final String gattung;
 
   /// auSend, KV, LÜ B/C/D. Annahme: gelten für den ganzen Zug,
   /// nicht nur für einzelne Halte.
   final Set<Besonderheit> besonderheiten;
   final String bemerkung;
+
+  /// Richtung mit Ziel, z. B. "→XPWG" oder "BNY←"; leer ohne Richtung.
+  String get richtungText {
+    final r = richtung;
+    if (r == null || !art.hatRichtung) return '';
+    return switch (r) {
+      Richtung.rechts => '→$ziel',
+      Richtung.links => '$ziel←',
+    };
+  }
+
+  /// Kurze Bezeichnung, z. B. "Z 47110", "Bauz 91234", "RAbt 3", "Wg".
+  String get kurz {
+    final kennung = art == Einheitsart.zug && gattung.isNotEmpty
+        ? gattung
+        : art.code;
+    return nummer == null ? kennung : '$kennung $nummer';
+  }
+
+  /// Vollständige Anzeige, z. B. "Bauz 91234 →XPWG".
+  String get anzeige =>
+      richtungText.isEmpty ? kurz : '$kurz $richtungText';
 
   Zug copyWith({
     int? id,
@@ -25,21 +65,33 @@ class Zug {
     String? bemerkung,
   }) => Zug(
     id: id ?? this.id,
+    art: art,
     nummer: nummer ?? this.nummer,
+    richtung: richtung,
+    ziel: ziel,
+    gattung: gattung,
     besonderheiten: besonderheiten ?? this.besonderheiten,
     bemerkung: bemerkung ?? this.bemerkung,
   );
 
   Map<String, Object?> toMap() => {
     'id': id,
+    'art': art.code,
     'nummer': nummer,
+    'richtung': art.hatRichtung ? richtung?.code : null,
+    'ziel': art.hatRichtung ? ziel : '',
+    'gattung': art == Einheitsart.zug ? gattung : '',
     'besonderheiten': Besonderheit.kodiere(besonderheiten),
     'bemerkung': bemerkung,
   };
 
   factory Zug.fromMap(Map<String, Object?> m) => Zug(
     id: m['id'] as int?,
-    nummer: m['nummer'] as int,
+    art: Einheitsart.ausCode(m['art'] as String?),
+    nummer: m['nummer'] as int?,
+    richtung: Richtung.ausCode(m['richtung'] as String?),
+    ziel: (m['ziel'] as String?) ?? '',
+    gattung: (m['gattung'] as String?) ?? '',
     besonderheiten: Besonderheit.dekodiere(m['besonderheiten'] as String?),
     bemerkung: (m['bemerkung'] as String?) ?? '',
   );

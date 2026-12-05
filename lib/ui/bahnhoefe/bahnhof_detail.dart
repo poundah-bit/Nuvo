@@ -206,7 +206,7 @@ class _BahnhofAnsicht extends StatelessWidget {
               child: ListTile(
                 title: Text(
                   [
-                    'Zug ${zug.nummer}',
+                    zug.anzeige,
                     if (halt.gleisId != null &&
                         d.alleGleise[halt.gleisId] != null)
                       'Gl. ${d.alleGleise[halt.gleisId]!.nummer}',

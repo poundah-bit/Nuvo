@@ -282,4 +282,48 @@ void main() {
       }
     });
   });
+
+  group('Einheiten auf dem Gleis', () {
+    test('Anzeige mit Gattung, Richtung und Ziel', () {
+      expect(const Zug(nummer: 47110).anzeige, 'Z 47110');
+      expect(
+        const Zug(
+          nummer: 91234,
+          gattung: 'Bauz',
+          richtung: Richtung.rechts,
+          ziel: 'XPWG',
+        ).anzeige,
+        'Bauz 91234 →XPWG',
+      );
+      expect(
+        const Zug(
+          art: Einheitsart.rangierabteilung,
+          nummer: 3,
+          richtung: Richtung.links,
+          ziel: 'BNY',
+        ).anzeige,
+        'RAbt 3 BNY←',
+      );
+      // Wagen haben keine Richtung.
+      expect(
+        const Zug(art: Einheitsart.wagen, richtung: Richtung.links).anzeige,
+        'Wg',
+      );
+    });
+
+    test('Map-Rundreise mit neuen Feldern', () {
+      const z = Zug(
+        id: 5,
+        art: Einheitsart.rangierabteilung,
+        richtung: Richtung.rechts,
+        ziel: 'BHG',
+      );
+      final z2 = Zug.fromMap(z.toMap());
+      expect(z2.art, Einheitsart.rangierabteilung);
+      expect(z2.nummer, isNull);
+      expect(z2.richtung, Richtung.rechts);
+      expect(z2.ziel, 'BHG');
+      expect(z2.toMap(), z.toMap());
+    });
+  });
 }

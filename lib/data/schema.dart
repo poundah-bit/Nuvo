@@ -41,9 +41,16 @@ const List<String> schemaV1 = [
   '''
   CREATE TABLE zug (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    nummer INTEGER NOT NULL UNIQUE CHECK (nummer BETWEEN 1 AND 99999),
+    -- Z (Zug), RAbt (Rangierabteilung), Wg (abgestellte Wagen)
+    art TEXT NOT NULL DEFAULT 'Z',
+    nummer INTEGER CHECK (nummer IS NULL OR nummer BETWEEN 1 AND 99999),
+    -- LINKS/RECHTS bezogen aufs Gleisbild, nur Z und RAbt
+    richtung TEXT,
+    ziel TEXT NOT NULL DEFAULT '',
+    gattung TEXT NOT NULL DEFAULT '',
     besonderheiten TEXT NOT NULL DEFAULT '',
-    bemerkung TEXT NOT NULL DEFAULT ''
+    bemerkung TEXT NOT NULL DEFAULT '',
+    UNIQUE (art, nummer)
   )
   ''',
   '''

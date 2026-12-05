@@ -68,3 +68,46 @@ enum SperrungsOrt {
     orElse: () => SperrungsOrt.bahnhofsgleis,
   );
 }
+
+/// Was auf einem Gleis stehen bzw. fahren kann (Vorgabe Rocco).
+enum Einheitsart {
+  zug('Z', 'Zug'),
+  rangierabteilung('RAbt', 'Rangierabteilung'),
+  wagen('Wg', 'Abgestellte Wagen');
+
+  const Einheitsart(this.code, this.label);
+
+  /// Kurzzeichen, wird gespeichert und angezeigt.
+  final String code;
+  final String label;
+
+  /// Züge und Rangierabteilungen haben eine Fahrtrichtung, Wagen nicht.
+  bool get hatRichtung => this != wagen;
+
+  /// Nur Züge brauchen zwingend eine Nummer.
+  bool get nummerPflicht => this == zug;
+
+  static Einheitsart ausCode(String? code) =>
+      values.firstWhere((a) => a.code == code, orElse: () => zug);
+}
+
+/// Fahrtrichtung, bezogen auf das schematische Gleisbild.
+enum Richtung {
+  links('LINKS', '←'),
+  rechts('RECHTS', '→');
+
+  const Richtung(this.code, this.pfeil);
+
+  final String code;
+  final String pfeil;
+
+  static Richtung? ausCode(String? code) {
+    for (final r in values) {
+      if (r.code == code) return r;
+    }
+    return null;
+  }
+}
+
+/// Vorschläge für Zuggattungen; das Feld ist frei, weitere sind möglich.
+const List<String> gattungVorschlaege = ['Bauz', 'Sperrf'];

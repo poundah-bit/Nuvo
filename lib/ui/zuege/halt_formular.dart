@@ -205,8 +205,8 @@ class _HaltFormularState extends State<HaltFormular> {
   Widget build(BuildContext context) {
     final bahnhoefe = _bahnhoefe;
     final titel = widget.halt == null
-        ? 'Halt für Zug ${widget.zug.nummer}'
-        : 'Halt bearbeiten · Zug ${widget.zug.nummer}';
+        ? 'Halt für ${widget.zug.kurz}'
+        : 'Halt bearbeiten · ${widget.zug.kurz}';
     if (bahnhoefe == null) {
       return Scaffold(
         appBar: AppBar(title: Text(titel)),

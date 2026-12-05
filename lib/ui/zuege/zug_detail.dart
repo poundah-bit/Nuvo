@@ -52,7 +52,7 @@ class _ZugAnsicht extends StatelessWidget {
 
   Future<void> _loeschen(BuildContext context) async {
     final repo = RepoScope.of(context);
-    if (!await bestaetigeLoeschen(context, 'Zug ${zug.nummer} mit allen Halten')) {
+    if (!await bestaetigeLoeschen(context, '${zug.kurz} mit allen Halten')) {
       return;
     }
     await repo.loescheZug(zug.id!);
@@ -70,7 +70,7 @@ class _ZugAnsicht extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Zug ${zug.nummer}',
+                zug.anzeige,
                 style: text.displaySmall?.copyWith(fontWeight: FontWeight.bold),
               ),
             ),

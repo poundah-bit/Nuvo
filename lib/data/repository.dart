@@ -192,7 +192,8 @@ class ZugInfoRepository extends ChangeNotifier {
       'zug',
       where: s.isEmpty ? null : 'CAST(nummer AS TEXT) LIKE ?',
       whereArgs: s.isEmpty ? null : ['$s%'],
-      orderBy: 'nummer',
+      orderBy: "CASE art WHEN 'Z' THEN 0 WHEN 'RAbt' THEN 1 ELSE 2 END, "
+          'nummer IS NULL, nummer, id',
     );
     return rows.map(Zug.fromMap).toList();
   }
@@ -203,16 +204,24 @@ class ZugInfoRepository extends ChangeNotifier {
   }
 
   Future<int> speichereZug(Zug z) async {
-    if (!Grenzen.istGueltigeZugnummer(z.nummer)) {
-      throw DatenFehler('Zugnummer muss zwischen 1 und 99999 liegen');
+    if (z.nummer == null && z.art.nummerPflicht) {
+      throw DatenFehler('Zugnummer fehlt');
     }
-    final doppelt = await _db.query(
-      'zug',
-      where: 'nummer = ? AND id IS NOT ?',
-      whereArgs: [z.nummer, z.id],
-    );
-    if (doppelt.isNotEmpty) {
-      throw DatenFehler('Zug ${z.nummer} gibt es schon');
+    if (z.nummer != null && !Grenzen.istGueltigeZugnummer(z.nummer)) {
+      throw DatenFehler('Nummer muss zwischen 1 und 99999 liegen');
+    }
+    if (z.ziel.isNotEmpty && !Grenzen.istGueltigesKuerzel(z.ziel)) {
+      throw DatenFehler('Ziel: Kürzel wie XPWG oder BHWX-1');
+    }
+    if (z.nummer != null) {
+      final doppelt = await _db.query(
+        'zug',
+        where: 'art = ? AND nummer = ? AND id IS NOT ?',
+        whereArgs: [z.art.code, z.nummer, z.id],
+      );
+      if (doppelt.isNotEmpty) {
+        throw DatenFehler('${z.kurz} gibt es schon');
+      }
     }
     final id = await _speichere('zug', z.id, z.toMap());
     notifyListeners();
@@ -236,30 +245,27 @@ class ZugInfoRepository extends ChangeNotifier {
 
   /// Alle Halte an einem Bahnhof, zusammen mit dem jeweiligen Zug.
   Future<List<(Zug, Halt)>> halteAmBahnhof(int bahnhofId) async {
-    final rows = await _db.rawQuery(
-      '''
-      SELECT h.*, z.nummer AS z_nummer, z.besonderheiten AS z_besonderheiten,
-             z.bemerkung AS z_bemerkung
-      FROM halt h JOIN zug z ON z.id = h.zug_id
-      WHERE h.bahnhof_id = ?
-      ORDER BY z.nummer
-      ''',
-      [bahnhofId],
-    );
-    return [
-      for (final r in rows)
-        (
-          Zug(
-            id: r['zug_id'] as int,
-            nummer: r['z_nummer'] as int,
-            besonderheiten: Besonderheit.dekodiere(
-              r['z_besonderheiten'] as String?,
-            ),
-            bemerkung: (r['z_bemerkung'] as String?) ?? '',
-          ),
-          Halt.fromMap(r),
-        ),
+    final halte = (await _db.query(
+      'halt',
+      where: 'bahnhof_id = ?',
+      whereArgs: [bahnhofId],
+    )).map(Halt.fromMap).toList();
+    if (halte.isEmpty) return [];
+    final ids = {for (final h in halte) h.zugId}.toList();
+    final zuege = {
+      for (final r in await _db.query(
+        'zug',
+        where: 'id IN (${List.filled(ids.length, '?').join(',')})',
+        whereArgs: ids,
+      ))
+        r['id'] as int: Zug.fromMap(r),
+    };
+    final paare = [
+      for (final h in halte)
+        if (zuege[h.zugId] != null) (zuege[h.zugId]!, h),
     ];
+    paare.sort((a, b) => a.$1.anzeige.compareTo(b.$1.anzeige));
+    return paare;
   }
 
   /// Anzahl der Halte je Zug (für die Zugliste).

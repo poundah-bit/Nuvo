@@ -76,7 +76,7 @@ class _HauptrahmenState extends State<Hauptrahmen> {
   int _index = 0;
 
   static const _ziele = [
-    (Icons.train_outlined, Icons.train, 'Züge'),
+    (Icons.train_outlined, Icons.train, 'Züge & Wg'),
     (Icons.location_city_outlined, Icons.location_city, 'Bahnhöfe'),
     (Icons.block_outlined, Icons.block, 'Sperrungen'),
     (Icons.inventory_2_outlined, Icons.inventory_2, 'Archiv'),

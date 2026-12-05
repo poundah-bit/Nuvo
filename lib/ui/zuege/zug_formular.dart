@@ -5,7 +5,8 @@ import '../widgets/bausteine.dart';
 import '../widgets/formular_seite.dart';
 import '../widgets/repo_scope.dart';
 
-/// Neuen Zug anlegen oder bestehenden bearbeiten. Liefert die Id zurück.
+/// Zug, Rangierabteilung oder abgestellte Wagen anlegen oder bearbeiten.
+/// Liefert die Id zurück.
 class ZugFormular extends StatefulWidget {
   const ZugFormular({super.key, this.zug});
 
@@ -17,9 +18,13 @@ class ZugFormular extends StatefulWidget {
 
 class _ZugFormularState extends State<ZugFormular> {
   final _form = GlobalKey<FormState>();
+  late Einheitsart _art = widget.zug?.art ?? Einheitsart.zug;
+  late Richtung? _richtung = widget.zug?.richtung;
   late final _nummer = TextEditingController(
-    text: widget.zug?.nummer.toString() ?? '',
+    text: widget.zug?.nummer?.toString() ?? '',
   );
+  late final _ziel = TextEditingController(text: widget.zug?.ziel ?? '');
+  late final _gattung = TextEditingController(text: widget.zug?.gattung ?? '');
   late final _bemerkung = TextEditingController(
     text: widget.zug?.bemerkung ?? '',
   );
@@ -31,6 +36,8 @@ class _ZugFormularState extends State<ZugFormular> {
   @override
   void dispose() {
     _nummer.dispose();
+    _ziel.dispose();
+    _gattung.dispose();
     _bemerkung.dispose();
     super.dispose();
   }
@@ -41,7 +48,13 @@ class _ZugFormularState extends State<ZugFormular> {
     final repo = RepoScope.of(context);
     final zug = Zug(
       id: widget.zug?.id,
-      nummer: int.parse(_nummer.text.trim()),
+      art: _art,
+      nummer: int.tryParse(_nummer.text.trim()),
+      richtung: _art.hatRichtung ? _richtung : null,
+      ziel: _art.hatRichtung && _richtung != null
+          ? _ziel.text.trim().toUpperCase()
+          : '',
+      gattung: _art == Einheitsart.zug ? _gattung.text.trim() : '',
       besonderheiten: _besonderheiten,
       bemerkung: _bemerkung.text.trim(),
     );
@@ -53,20 +66,88 @@ class _ZugFormularState extends State<ZugFormular> {
 
   @override
   Widget build(BuildContext context) {
+    final ueberschrift = Theme.of(context).textTheme.titleMedium;
     return FormularSeite(
-      titel: widget.zug == null ? 'Neuer Zug' : 'Zug ${widget.zug!.nummer}',
+      titel: widget.zug == null ? 'Neu anlegen' : widget.zug!.anzeige,
       formKey: _form,
       onSpeichern: _speichern,
       speichertGerade: _speichert,
       felder: [
+        SegmentedButton<Einheitsart>(
+          segments: [
+            for (final a in Einheitsart.values)
+              ButtonSegment(
+                value: a,
+                label: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    '${a.code} · ${a.label}',
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                ),
+              ),
+          ],
+          selected: {_art},
+          onSelectionChanged: (s) => setState(() => _art = s.first),
+        ),
         ZahlFeld(
+          // Neuer Key, damit sich der Validator beim Artwechsel neu aufbaut.
+          key: ValueKey('nummer-${_art.code}'),
           controller: _nummer,
-          label: 'Zugnummer',
+          label: _art.nummerPflicht ? 'Zugnummer' : 'Nummer (optional)',
           maxStellen: 5,
           autofocus: widget.zug == null,
-          validator: Pruefe.zugnummer,
+          validator: (v) => Pruefe.zugnummer(v, pflicht: _art.nummerPflicht),
         ),
-        Text('Besonderheiten', style: Theme.of(context).textTheme.titleMedium),
+        if (_art == Einheitsart.zug) ...[
+          TextFormField(
+            controller: _gattung,
+            decoration: const InputDecoration(
+              labelText: 'Gattung (optional)',
+              helperText: 'z. B. Bauz, Sperrf',
+            ),
+          ),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final g in gattungVorschlaege)
+                ActionChip(
+                  label: Text(g),
+                  onPressed: () => setState(() => _gattung.text = g),
+                ),
+            ],
+          ),
+        ],
+        if (_art.hatRichtung) ...[
+          Text('Richtung', style: ueberschrift),
+          SegmentedButton<Richtung?>(
+            segments: const [
+              ButtonSegment(value: null, label: Text('keine')),
+              ButtonSegment(
+                value: Richtung.links,
+                label: Text('←', style: TextStyle(fontSize: 24)),
+              ),
+              ButtonSegment(
+                value: Richtung.rechts,
+                label: Text('→', style: TextStyle(fontSize: 24)),
+              ),
+            ],
+            selected: {_richtung},
+            onSelectionChanged: (s) => setState(() => _richtung = s.first),
+          ),
+          if (_richtung != null)
+            TextFormField(
+              controller: _ziel,
+              textCapitalization: TextCapitalization.characters,
+              maxLength: 6,
+              decoration: const InputDecoration(
+                labelText: 'Ziel (optional)',
+                helperText: 'Kürzel, z. B. XPWG oder BNY',
+              ),
+              validator: Pruefe.kuerzel,
+            ),
+        ],
+        Text('Besonderheiten', style: ueberschrift),
         Wrap(
           spacing: 12,
           runSpacing: 8,

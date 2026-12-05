@@ -7,7 +7,7 @@ import '../widgets/repo_scope.dart';
 import 'zug_detail.dart';
 import 'zug_formular.dart';
 
-/// Liste aller Züge mit Suche nach Zugnummer.
+/// Liste aller Züge, Rangierabteilungen und Wagen mit Suche nach Nummer.
 class ZuegeSeite extends StatefulWidget {
   const ZuegeSeite({super.key});
 
@@ -31,7 +31,7 @@ class _ZuegeSeiteState extends State<ZuegeSeite> {
     } else {
       zeigeDetailSeite(
         context,
-        'Zug ${zug.nummer}',
+        zug.anzeige,
         (context, schliessen) =>
             ZugDetail(zugId: zug.id!, onGeloescht: schliessen),
       );
@@ -51,7 +51,7 @@ class _ZuegeSeiteState extends State<ZuegeSeite> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _neu,
         icon: const Icon(Icons.add),
-        label: const Text('Zug anlegen'),
+        label: const Text('Neu anlegen'),
       ),
       body: ListeUndDetail(
         liste: Column(
@@ -60,7 +60,7 @@ class _ZuegeSeiteState extends State<ZuegeSeite> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: ZahlFeld(
                 controller: _suche,
-                label: 'Zugnummer suchen',
+                label: 'Nummer suchen',
                 maxStellen: 5,
                 onChanged: (_) => setState(() {}),
               ),
@@ -78,7 +78,7 @@ class _ZuegeSeiteState extends State<ZuegeSeite> {
                     return LeerHinweis(
                       _suche.text.isEmpty
                           ? 'Noch keine Züge erfasst.'
-                          : 'Kein Zug beginnt mit „${_suche.text}“.',
+                          : 'Keine Nummer beginnt mit „${_suche.text}“.',
                       icon: Icons.train,
                     );
                   }
@@ -93,7 +93,7 @@ class _ZuegeSeiteState extends State<ZuegeSeite> {
                         selected: z.id == _auswahl && istBreit(context),
                         minVerticalPadding: 12,
                         title: Text(
-                          '${z.nummer}',
+                          z.anzeige,
                           style: const TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,

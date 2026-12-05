@@ -72,7 +72,7 @@ class _ArchivKarte extends StatelessWidget {
         .map(Notiz.fromMap)
         .toList()
       ..sort((a, b) => b.erstelltAm.compareTo(a.erstelltAm));
-    final zugNummern = {for (final z in zuege) z.id: z.nummer};
+    final zugNamen = {for (final z in zuege) z.id: z.kurz};
     final text = Theme.of(context).textTheme;
 
     return Card(
@@ -96,7 +96,7 @@ class _ArchivKarte extends StatelessWidget {
                 [
                   _datum(n.geaendertAm),
                   switch (n.bezug) {
-                    NotizBezug.zug => 'Zug ${zugNummern[n.bezugId] ?? '?'}',
+                    NotizBezug.zug => zugNamen[n.bezugId] ?? '?',
                     NotizBezug.bahnhof => namen[n.bezugId] ?? 'Bahnhof',
                     NotizBezug.allgemein => 'Allgemein',
                   },
@@ -128,7 +128,7 @@ class _ArchivKarte extends StatelessWidget {
           const Abschnitt('Züge'),
           for (final z in zuege)
             ListTile(
-              title: Text('Zug ${z.nummer}'),
+              title: Text(z.anzeige),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
