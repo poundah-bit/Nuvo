@@ -4,6 +4,7 @@
 enum Besonderheit {
   auSend('auSend', 'auSend'),
   kv('KV', 'KV'),
+  lueA('LUE_A', 'LÜ A'),
   lueB('LUE_B', 'LÜ B'),
   lueC('LUE_C', 'LÜ C'),
   lueD('LUE_D', 'LÜ D');
@@ -12,6 +13,9 @@ enum Besonderheit {
 
   final String code;
   final String label;
+
+  /// LÜ B, C und D werden besonders hervorgehoben (roter Rahmen).
+  bool get wichtig => this == lueB || this == lueC || this == lueD;
 
   static Besonderheit? ausCode(String code) {
     for (final b in values) {

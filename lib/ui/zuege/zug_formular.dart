@@ -262,6 +262,9 @@ class _ZugFormularState extends State<ZugFormular> {
                 label: Text(b.label, style: const TextStyle(fontSize: 18)),
                 selected: _besonderheiten.contains(b),
                 selectedColor: farbeFuer(b),
+                side: b.wichtig
+                    ? BorderSide(color: Colors.red.shade700, width: 3)
+                    : null,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 8,

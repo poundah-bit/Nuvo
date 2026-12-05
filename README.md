@@ -20,7 +20,7 @@ Stifteingabe.
 
 | Tabelle    | Inhalt |
 |------------|--------|
-| `zug`      | Einheit auf dem Gleis: Art Z (Zug), RAbt (Rangierabteilung) oder Wg (abgestellte Wagen); Nummer (1–99999, je Art eindeutig, Pflicht bei Z und RAbt); Richtung ←/→ (bezogen aufs Gleisbild, nicht bei Wg), bei Z mit optionalem Ziel-Kürzel (→XPWG, BNY←); Bezeichnung als Präfix (Z: Bauz, Sperrf, Lz; RAbt: RAbt, Rf; frei); Wg: Anzahl und/oder Länge in m, bei Schadwagen Wagennummer und Abstellzeitpunkt; Zusatzinfo (z. B. „aus Z47508“) als Bemerkung; Besonderheiten (auSend, KV, LÜ B/C/D), Bemerkung |
+| `zug`      | Einheit auf dem Gleis: Art Z (Zug), RAbt (Rangierabteilung) oder Wg (abgestellte Wagen); Nummer (1–99999, je Art eindeutig, Pflicht bei Z und RAbt); Richtung ←/→ (bezogen aufs Gleisbild, nicht bei Wg), bei Z mit optionalem Ziel-Kürzel (→XPWG, BNY←); Bezeichnung als Präfix (Z: Bauz, Sperrf, Lz; RAbt: RAbt, Rf; frei); Wg: Anzahl und/oder Länge in m, bei Schadwagen Wagennummer und Abstellzeitpunkt; Zusatzinfo (z. B. „aus Z47508“) als Bemerkung; Besonderheiten (auSend, KV, LÜ A/B/C/D; LÜ B/C/D mit rotem Rahmen), Bemerkung |
 | `halt`     | Zug × Bahnhof: Gleis (optional), Reihenfolge im Laufweg, Durchfahrt, Lokwechsel/Personalwechsel/Pause je mit Dauer in Minuten, Uhrzeit für Personalwechsel und Pause (bekannt oder „geschätzt“), neue Zugnummer ab diesem Bahnhof, Bemerkung |
 | `bahnhof`  | Name und/oder Kürzel (2–4 Buchstaben, optional -Ziffer, z. B. DG, BHG, BHWX-1), Infos, aktuelle Besonderheiten. Höchstens 5 je Arbeitsplatz |
 | `gleis`    | Bahnhof, Gleisnummer (1–999, je Bahnhof eindeutig), Bemerkung, Lage im schematischen Gleisbild (Spalte links/Mitte/rechts, Zeile 1–14) |
@@ -42,7 +42,7 @@ Sperrungen mit.
 
 ## Annahmen (bitte prüfen)
 
-1. Besonderheiten (auSend, KV, LÜ B/C/D) gehören zum **Zug**, nicht zu einem
+1. Besonderheiten (auSend, KV, LÜ A/B/C/D) gehören zum **Zug**, nicht zu einem
    einzelnen Halt.
 2. Gleisnummern sind reine Zahlen von 1 bis 999 (keine Buchstaben wie „3a“).
    Gleise haben keine Uhrzeiten.

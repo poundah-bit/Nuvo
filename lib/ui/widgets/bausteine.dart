@@ -85,10 +85,13 @@ class TextFeld extends StatelessWidget {
 
 /// Kleine farbige Marke, z. B. für Besonderheiten oder Sperrungsarten.
 class Marke extends StatelessWidget {
-  const Marke(this.text, {super.key, this.farbe});
+  const Marke(this.text, {super.key, this.farbe, this.roterRahmen = false});
 
   final String text;
   final Color? farbe;
+
+  /// Hebt wichtige Marken (LÜ B/C/D) mit einem roten Rahmen hervor.
+  final bool roterRahmen;
 
   @override
   Widget build(BuildContext context) {
@@ -99,6 +102,9 @@ class Marke extends StatelessWidget {
       decoration: BoxDecoration(
         color: hintergrund,
         borderRadius: BorderRadius.circular(6),
+        border: roterRahmen
+            ? Border.all(color: Colors.red.shade700, width: 3)
+            : null,
       ),
       child: Text(
         text,
@@ -117,6 +123,7 @@ class Marke extends StatelessWidget {
 Color farbeFuer(Besonderheit b) => switch (b) {
   Besonderheit.auSend => Colors.deepOrange.shade300,
   Besonderheit.kv => Colors.lightBlue.shade200,
+  Besonderheit.lueA => Colors.yellow.shade300,
   Besonderheit.lueB => Colors.amber.shade300,
   Besonderheit.lueC => Colors.orange.shade400,
   Besonderheit.lueD => Colors.red.shade400,
@@ -140,7 +147,10 @@ class BesonderheitenMarken extends StatelessWidget {
     return Wrap(
       spacing: 6,
       runSpacing: 4,
-      children: [for (final b in sortiert) Marke(b.label, farbe: farbeFuer(b))],
+      children: [
+        for (final b in sortiert)
+          Marke(b.label, farbe: farbeFuer(b), roterRahmen: b.wichtig),
+      ],
     );
   }
 }

@@ -39,6 +39,11 @@ void main() {
       expect(Besonderheit.dekodiere(text), werte);
       expect(Besonderheit.dekodiere(''), isEmpty);
       expect(Besonderheit.dekodiere('KV,UNBEKANNT'), {Besonderheit.kv});
+      expect(Besonderheit.dekodiere('LUE_A'), {Besonderheit.lueA});
+      expect(
+        Besonderheit.values.where((b) => b.wichtig).map((b) => b.label),
+        ['LÜ B', 'LÜ C', 'LÜ D'],
+      );
     });
   });
 

@@ -48,7 +48,7 @@ class Zug {
 
   /// Zusatzinfo (z. B. "aus Z47508") steht in [bemerkung].
 
-  /// auSend, KV, LÜ B/C/D. Annahme: gelten für den ganzen Zug,
+  /// auSend, KV, LÜ A/B/C/D. Annahme: gelten für den ganzen Zug,
   /// nicht nur für einzelne Halte.
   final Set<Besonderheit> besonderheiten;
   final String bemerkung;

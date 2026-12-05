@@ -226,7 +226,11 @@ class _BahnhofAnsicht extends StatelessWidget {
                           farbe: schema.primaryContainer,
                         ),
                       for (final bes in zug.besonderheiten)
-                        Marke(bes.label, farbe: farbeFuer(bes)),
+                        Marke(
+                          bes.label,
+                          farbe: farbeFuer(bes),
+                          roterRahmen: bes.wichtig,
+                        ),
                     ],
                   ),
                 ),
