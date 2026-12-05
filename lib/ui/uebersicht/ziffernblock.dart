@@ -83,12 +83,12 @@ class _ZiffernblockState extends State<Ziffernblock> {
               ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         if (widget.mitArt) ...[
           SegmentedButton<Einheitsart>(
             showSelectedIcon: false,
             style: const ButtonStyle(
-              minimumSize: WidgetStatePropertyAll(Size(0, 52)),
+              minimumSize: WidgetStatePropertyAll(Size(0, 44)),
             ),
             segments: [
               for (final a in Einheitsart.values)
@@ -100,10 +100,10 @@ class _ZiffernblockState extends State<Ziffernblock> {
             selected: {_art},
             onSelectionChanged: (s) => setState(() => _art = s.first),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
         ],
         Container(
-          height: 72,
+          height: 56,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
             border: Border.all(color: theme.colorScheme.outline),
@@ -114,7 +114,7 @@ class _ZiffernblockState extends State<Ziffernblock> {
               Text(
                 _wert.isEmpty ? '–' : _wert,
                 style: const TextStyle(
-                  fontSize: 34,
+                  fontSize: 28,
                   fontWeight: FontWeight.w700,
                   fontFamily: 'monospace',
                 ),
@@ -129,7 +129,7 @@ class _ZiffernblockState extends State<Ziffernblock> {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         for (final reihe in _reihen)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -139,7 +139,7 @@ class _ZiffernblockState extends State<Ziffernblock> {
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: SizedBox(height: 68, child: _taste(t)),
+                      child: SizedBox(height: 56, child: _taste(t)),
                     ),
                   ),
               ],
@@ -159,8 +159,8 @@ class _ZiffernblockState extends State<Ziffernblock> {
     return FilledButton.tonal(
       onPressed: () => setState(() => _wert = ziffernEingabe(_wert, t, _max)),
       child: t == loeschTaste
-          ? const Icon(Icons.backspace_outlined, size: 28)
-          : Text(t, style: const TextStyle(fontSize: 28)),
+          ? const Icon(Icons.backspace_outlined, size: 24)
+          : Text(t, style: const TextStyle(fontSize: 24)),
     );
   }
 }

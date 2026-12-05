@@ -121,10 +121,10 @@ class _HauptrahmenState extends State<Hauptrahmen> {
             selectedIndex: _index,
             onDestinationSelected: (i) => setState(() => _index = i),
             labelType: NavigationRailLabelType.all,
-            minWidth: 96,
+            minWidth: 72,
             leading: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Icon(Icons.directions_railway, size: 36),
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Icon(Icons.directions_railway, size: 28),
             ),
             trailingAtBottom: true,
             trailing: const Padding(
@@ -134,8 +134,8 @@ class _HauptrahmenState extends State<Hauptrahmen> {
             destinations: [
               for (final (aus, an, label) in _ziele)
                 NavigationRailDestination(
-                  icon: Icon(aus, size: 30),
-                  selectedIcon: Icon(an, size: 30),
+                  icon: Icon(aus, size: 24),
+                  selectedIcon: Icon(an, size: 24),
                   label: Text(label),
                 ),
             ],

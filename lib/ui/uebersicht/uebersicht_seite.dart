@@ -104,7 +104,7 @@ class _UebersichtSeiteState extends State<UebersichtSeite> {
                   ),
                   if (_panelOffen) ...[
                     const VerticalDivider(width: 1),
-                    SizedBox(width: 380, child: _panel(context)),
+                    SizedBox(width: 320, child: _panel(context)),
                   ],
                 ],
               ),
@@ -114,10 +114,10 @@ class _UebersichtSeiteState extends State<UebersichtSeite> {
       ),
       floatingActionButton: _panelOffen || bilder.isEmpty
           ? null
-          : FloatingActionButton.extended(
+          : FloatingActionButton.small(
+              tooltip: 'Eintrag per Ziffernblock',
               onPressed: () => _oeffneZiffernblock(),
-              icon: const Icon(Icons.dialpad),
-              label: const Text('Eintrag', style: TextStyle(fontSize: 18)),
+              child: const Icon(Icons.dialpad),
             ),
     );
   }
@@ -128,7 +128,7 @@ class _UebersichtSeiteState extends State<UebersichtSeite> {
 
   Widget _kopfzeile(BuildContext context, List<BahnhofBild> bilder) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
       child: Row(
         children: [
           Expanded(
@@ -147,7 +147,7 @@ class _UebersichtSeiteState extends State<UebersichtSeite> {
                   if (bilder.length < Grenzen.bahnhoefeMax)
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 52),
+                        visualDensity: VisualDensity.compact,
                       ),
                       onPressed: () => _bahnhofHinzufuegen(bilder),
                       icon: const Icon(Icons.add),
@@ -159,7 +159,8 @@ class _UebersichtSeiteState extends State<UebersichtSeite> {
           ),
           const SizedBox(width: 12),
           SizedBox(
-            width: 230,
+            width: 180,
+            height: 40,
             child: TextField(
               keyboardType: TextInputType.number,
               inputFormatters: [
@@ -169,7 +170,8 @@ class _UebersichtSeiteState extends State<UebersichtSeite> {
               decoration: const InputDecoration(
                 hintText: 'Nummer suchen',
                 prefixIcon: Icon(Icons.search),
-                contentPadding: EdgeInsets.symmetric(vertical: 14),
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(vertical: 8),
               ),
               onSubmitted: _suche,
             ),
@@ -187,18 +189,18 @@ class _UebersichtSeiteState extends State<UebersichtSeite> {
   }) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsets.only(right: 6),
       child: ChoiceChip(
         label: Text(
           text,
           style: TextStyle(
-            fontSize: 18,
+            fontSize: 15,
             fontWeight: FontWeight.w700,
             color: leer ? theme.colorScheme.onSurfaceVariant : null,
           ),
         ),
         tooltip: leer ? 'Keine Einträge' : null,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        visualDensity: VisualDensity.compact,
         selected: _auswahl == id,
         onSelected: (_) => setState(() => _auswahl = id),
       ),
@@ -290,87 +292,89 @@ class _UebersichtSeiteState extends State<UebersichtSeite> {
     Map<int, String> kuerzel,
   ) {
     final theme = Theme.of(context);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
-      children: [
-        if (anzeigen.isEmpty)
-          Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              'Noch keine Einträge. Einen Bahnhof unten antippen und dann ein '
-              'Gleis, oder unten rechts „Eintrag“ wählen.',
-              style: theme.textTheme.titleMedium,
-            ),
-          ),
-        if (anzeigen.isNotEmpty)
-          LayoutBuilder(
-            builder: (context, c) {
-              const minBreite = 380.0;
-              if (anzeigen.length * minBreite <= c.maxWidth) {
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (var i = 0; i < anzeigen.length; i++)
-                      Expanded(
-                        child: Padding(
-                          padding: EdgeInsets.only(
-                            right: i == anzeigen.length - 1 ? 0 : 12,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (anzeigen.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                'Noch keine Einträge. Einen Bahnhof unten antippen und dann ein '
+                'Gleis, oder unten rechts den Ziffernblock wählen.',
+                style: theme.textTheme.titleMedium,
+              ),
+            )
+          else
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  var zeilen = 1;
+                  var banner = false;
+                  for (final b in anzeigen) {
+                    if (b.zeilen > zeilen) zeilen = b.zeilen;
+                    if (b.bahnhof.besonderheiten.trim().isNotEmpty) {
+                      banner = true;
+                    }
+                  }
+                  final skala = passendeSkala(
+                    zeilen: zeilen,
+                    anzahl: anzeigen.length,
+                    breite: c.maxWidth,
+                    // Platz für Besonderheiten-Banner und Ohne-Lage-Zeile.
+                    hoehe: c.maxHeight - (banner ? 44 : 0) - 20,
+                  );
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var i = 0; i < anzeigen.length; i++)
+                        Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                              right: i == anzeigen.length - 1 ? 0 : 8,
+                            ),
+                            // Notfalls scrollbar, falls doch etwas fehlt.
+                            child: SingleChildScrollView(
+                              child: _karte(anzeigen[i], kuerzel, skala),
+                            ),
                           ),
-                          child: _karte(anzeigen[i], kuerzel),
                         ),
-                      ),
-                  ],
-                );
-              }
-              return SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final b in anzeigen)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 12),
-                        child: SizedBox(
-                          width: minBreite,
-                          child: _karte(b, kuerzel),
-                        ),
-                      ),
-                  ],
-                ),
-              );
-            },
-          ),
-        if (ohne.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  'Ohne Einträge, über Kürzel aufrufbar:',
-                  style: theme.textTheme.bodyLarge,
-                ),
-                for (final b in ohne)
-                  ActionChip(
-                    label: Text(
-                      b.bahnhof.kurzname,
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                    padding: const EdgeInsets.all(8),
-                    onPressed: () =>
-                        setState(() => _auswahl = b.bahnhof.id),
-                  ),
-              ],
+                    ],
+                  );
+                },
+              ),
             ),
-          ),
-      ],
+          if (ohne.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    'Ohne Einträge:',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  for (final b in ohne)
+                    ActionChip(
+                      visualDensity: VisualDensity.compact,
+                      label: Text(b.bahnhof.kurzname),
+                      onPressed: () =>
+                          setState(() => _auswahl = b.bahnhof.id),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 
-  Widget _karte(BahnhofBild b, Map<int, String> kuerzel) {
+  Widget _karte(BahnhofBild b, Map<int, String> kuerzel, double skala) {
     return GleisbildKarte(
+      skala: skala,
       bild: b,
       kuerzel: kuerzel,
       ausgewaehlteEinheit: _einheitId,

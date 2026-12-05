@@ -21,7 +21,11 @@ class GleisbildKarte extends StatelessWidget {
     required this.onAblegen,
     required this.onBearbeiten,
     this.ausgewaehlteEinheit,
+    this.skala = 1,
   });
+
+  /// Verkleinerung, damit alle Gleisbilder auf einen Blick passen.
+  final double skala;
 
   final BahnhofBild bild;
 
@@ -37,10 +41,11 @@ class GleisbildKarte extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final b = bild.bahnhof;
+    final klein = (13 * skala).clamp(10.0, 14.0);
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 4, 12),
+        padding: EdgeInsets.fromLTRB(8 * skala, 2, 2, 8 * skala),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -48,11 +53,12 @@ class GleisbildKarte extends StatelessWidget {
               children: [
                 Text(
                   b.kurzname,
-                  style: theme.textTheme.titleLarge?.copyWith(
+                  style: TextStyle(
+                    fontSize: (20 * skala).clamp(12.0, 20.0),
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: 8 * skala),
                 Expanded(
                   child: Text(
                     [
@@ -62,29 +68,46 @@ class GleisbildKarte extends StatelessWidget {
                     ].join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
+                    style: TextStyle(
+                      fontSize: klein,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Gleisbild bearbeiten',
-                  iconSize: 26,
-                  icon: const Icon(Icons.edit_outlined),
-                  onPressed: onBearbeiten,
+                Tooltip(
+                  message: 'Gleisbild bearbeiten',
+                  child: InkResponse(
+                    onTap: onBearbeiten,
+                    radius: 20,
+                    child: Padding(
+                      padding: EdgeInsets.all(8 * skala),
+                      child: Icon(
+                        Icons.edit_outlined,
+                        size: (24 * skala).clamp(16.0, 24.0),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
             if (b.besonderheiten.trim().isNotEmpty)
               Container(
-                margin: const EdgeInsets.only(right: 8, bottom: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                margin: EdgeInsets.only(right: 6, bottom: 6 * skala),
+                padding: EdgeInsets.symmetric(
+                  horizontal: 10 * skala,
+                  vertical: 4 * skala,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.amber.withValues(alpha: 0.25),
                   border: Border.all(color: Colors.amber.shade700),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(b.besonderheiten, style: theme.textTheme.bodyLarge),
+                child: Text(
+                  b.besonderheiten,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: klein),
+                ),
               ),
             if (bild.zeilen == 0)
               Padding(
@@ -97,14 +120,14 @@ class GleisbildKarte extends StatelessWidget {
               ),
             for (var z = 0; z < bild.zeilen; z++)
               Padding(
-                padding: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.only(right: 6),
                 child: Row(
                   children: [
                     for (final s in GleisSpalte.values)
                       Expanded(
                         flex: spaltenFlex(s),
                         child: Padding(
-                          padding: const EdgeInsets.all(3),
+                          padding: EdgeInsets.all(3 * skala),
                           child: _zelle(s, z),
                         ),
                       ),
@@ -117,7 +140,7 @@ class GleisbildKarte extends StatelessWidget {
                 child: Text(
                   'Ohne Lage im Gleisbild: '
                   '${bild.gleiseOhneLage.map((g) => g.nummer).join(', ')}',
-                  style: theme.textTheme.bodySmall,
+                  style: TextStyle(fontSize: klein),
                 ),
               ),
           ],
@@ -128,7 +151,7 @@ class GleisbildKarte extends StatelessWidget {
 
   Widget _zelle(GleisSpalte s, int z) {
     final g = bild.gleisAn(s, z);
-    if (g == null) return const SizedBox(height: zeilenHoehe);
+    if (g == null) return SizedBox(height: zeilenHoehe * skala);
     final einheiten = bild.belegung[g.id] ?? const <Zug>[];
     return GleisFeld(
       gleis: g,
@@ -137,6 +160,7 @@ class GleisbildKarte extends StatelessWidget {
       halte: bild.halte,
       kuerzel: kuerzel,
       ausgewaehlteEinheit: ausgewaehlteEinheit,
+      skala: skala,
       onTap: () => onGleisTipp(g),
       onEinheitTipp: onEinheitTipp,
       onAblegen: (id) => onAblegen(id, g),
@@ -158,8 +182,10 @@ class GleisFeld extends StatelessWidget {
     required this.onAblegen,
     this.sperrung,
     this.ausgewaehlteEinheit,
+    this.skala = 1,
   });
 
+  final double skala;
   final Gleis gleis;
   final List<Zug> einheiten;
   final Sperrung? sperrung;
@@ -199,28 +225,37 @@ class GleisFeld extends StatelessWidget {
             borderRadius: BorderRadius.circular(6),
             onTap: onTap,
             child: SizedBox(
-              height: zeilenHoehe,
+              height: zeilenHoehe * skala,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
+                padding: EdgeInsets.symmetric(horizontal: 4 * skala),
                 child: Row(
                   children: [
                     SizedBox(
-                      width: 40,
+                      width: 38 * skala,
                       child: Text(
                         '${gleis.nummer}',
-                        style: const TextStyle(
-                          fontSize: 16,
+                        style: TextStyle(
+                          fontSize: (16 * skala).clamp(9.0, 16.0),
                           fontWeight: FontWeight.w700,
                           fontFamily: 'monospace',
                         ),
                       ),
                     ),
                     if (sp != null)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: Marke(
+                      Container(
+                        margin: EdgeInsets.only(right: 4 * skala),
+                        padding: EdgeInsets.symmetric(horizontal: 4 * skala),
+                        decoration: BoxDecoration(
+                          color: farbeFuerSperrung(sp.art),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
                           sp.art.code,
-                          farbe: farbeFuerSperrung(sp.art),
+                          style: TextStyle(
+                            fontSize: (14 * skala).clamp(9.0, 14.0),
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     Expanded(child: _einheiten()),
@@ -238,7 +273,7 @@ class GleisFeld extends StatelessWidget {
     if (einheiten.isEmpty) return const SizedBox.shrink();
     return LayoutBuilder(
       builder: (context, c) {
-        final platz = math.max(1, (c.maxWidth / 96).floor());
+        final platz = math.max(1, (c.maxWidth / (96 * skala)).floor());
         final sichtbar = einheiten.take(platz).toList();
         final rest = einheiten.length - sichtbar.length;
         return Row(
@@ -246,8 +281,9 @@ class GleisFeld extends StatelessWidget {
             for (final z in sichtbar)
               Flexible(
                 child: Padding(
-                  padding: const EdgeInsets.only(right: 4),
+                  padding: EdgeInsets.only(right: 3 * skala),
                   child: ZiehbareEinheit(
+                    skala: skala,
                     zug: z,
                     halt: halte[z.id],
                     hinweis: hinweisText(z, halte[z.id], kuerzel),
@@ -259,7 +295,10 @@ class GleisFeld extends StatelessWidget {
             if (rest > 0)
               Text(
                 '+$rest',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontSize: (15 * skala).clamp(9.0, 15.0),
+                  fontWeight: FontWeight.w700,
+                ),
               ),
           ],
         );

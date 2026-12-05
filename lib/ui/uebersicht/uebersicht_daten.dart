@@ -107,3 +107,29 @@ Future<List<BahnhofBild>> ladeUebersicht(ZugInfoRepository repo) async {
   }
   return bilder;
 }
+
+/// Platzbedarf eines Gleisbilds bei Skala 1: Kopfzeile, Rand und je Zeile
+/// Gleishöhe plus Abstand.
+const double kopfHoehe = 52;
+const double zeilenAbstand = 58;
+const double kartenMinBreite = 340;
+
+/// Skala, mit der alle Gleisbilder nebeneinander ohne Scrollen in
+/// [breite] × [hoehe] passen (Vorgabe Rocco: alles auf einen Blick).
+/// Nie größer als 1, nie kleiner als 0,3.
+double passendeSkala({
+  required int zeilen,
+  required int anzahl,
+  required double breite,
+  required double hoehe,
+  double abstand = 8,
+}) {
+  if (anzahl <= 0) return 1;
+  final benoetigtH = kopfHoehe + 16 + zeilenAbstand * (zeilen < 1 ? 1 : zeilen);
+  final proKarte = (breite - abstand * (anzahl - 1)) / anzahl;
+  var s = 1.0;
+  if (hoehe / benoetigtH < s) s = hoehe / benoetigtH;
+  if (proKarte / kartenMinBreite < s) s = proKarte / kartenMinBreite;
+  if (s < 0.3) s = 0.3;
+  return s;
+}

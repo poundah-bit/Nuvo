@@ -55,27 +55,31 @@ class EinheitChip extends StatelessWidget {
     required this.zug,
     this.halt,
     this.ausgewaehlt = false,
+    this.skala = 1,
   });
 
   final Zug zug;
   final Halt? halt;
   final bool ausgewaehlt;
+  final double skala;
 
   @override
   Widget build(BuildContext context) {
     final schema = Theme.of(context).colorScheme;
+    final rand = (3 * skala).clamp(1.5, 3.0);
+    final icon = (18 * skala).clamp(10.0, 18.0);
     final farbe = farbeFuerStil(stilFuer(zug, halt), schema);
     final wichtig = zug.besonderheiten.any((b) => b.wichtig);
     return Container(
-      height: 36,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      height: 36 * skala,
+      padding: EdgeInsets.symmetric(horizontal: 8 * skala),
       decoration: BoxDecoration(
         color: farbe,
         borderRadius: BorderRadius.circular(6),
         border: wichtig
-            ? Border.all(color: Colors.red.shade700, width: 3)
+            ? Border.all(color: Colors.red.shade700, width: rand)
             : ausgewaehlt
-            ? Border.all(color: schema.primary, width: 3)
+            ? Border.all(color: schema.primary, width: rand)
             : null,
       ),
       child: Row(
@@ -86,8 +90,8 @@ class EinheitChip extends StatelessWidget {
               chipText(zug),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 15,
+              style: TextStyle(
+                fontSize: (15 * skala).clamp(9.0, 15.0),
                 fontWeight: FontWeight.w700,
                 fontFamily: 'monospace',
                 color: Colors.black87,
@@ -95,14 +99,14 @@ class EinheitChip extends StatelessWidget {
             ),
           ),
           if (zug.wird.isNotEmpty)
-            const Padding(
-              padding: EdgeInsets.only(left: 4),
-              child: Icon(Icons.swap_horiz, size: 18, color: Colors.black87),
+            Padding(
+              padding: const EdgeInsets.only(left: 2),
+              child: Icon(Icons.swap_horiz, size: icon, color: Colors.black87),
             ),
           if (zug.wagennummer.isNotEmpty)
-            const Padding(
-              padding: EdgeInsets.only(left: 4),
-              child: Icon(Icons.warning_amber, size: 18, color: Colors.black87),
+            Padding(
+              padding: const EdgeInsets.only(left: 2),
+              child: Icon(Icons.warning_amber, size: icon, color: Colors.black87),
             ),
         ],
       ),
@@ -121,6 +125,7 @@ class ZiehbareEinheit extends StatelessWidget {
     required this.onTap,
     this.halt,
     this.ausgewaehlt = false,
+    this.skala = 1,
   });
 
   final Zug zug;
@@ -128,10 +133,16 @@ class ZiehbareEinheit extends StatelessWidget {
   final String hinweis;
   final VoidCallback onTap;
   final bool ausgewaehlt;
+  final double skala;
 
   @override
   Widget build(BuildContext context) {
-    final chip = EinheitChip(zug: zug, halt: halt, ausgewaehlt: ausgewaehlt);
+    final chip = EinheitChip(
+      zug: zug,
+      halt: halt,
+      ausgewaehlt: ausgewaehlt,
+      skala: skala,
+    );
     return Tooltip(
       message: hinweis,
       waitDuration: const Duration(milliseconds: 250),
@@ -143,7 +154,7 @@ class ZiehbareEinheit extends StatelessWidget {
         feedback: Material(
           color: Colors.transparent,
           elevation: 6,
-          child: EinheitChip(zug: zug, halt: halt),
+          child: EinheitChip(zug: zug, halt: halt, skala: skala),
         ),
         childWhenDragging: Opacity(opacity: 0.3, child: chip),
         child: GestureDetector(onTap: onTap, child: chip),

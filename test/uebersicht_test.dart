@@ -59,6 +59,25 @@ void main() {
     });
   });
 
+  group('Skala', () {
+    test('zwei Bahnhöfe mit 14 Gleiszeilen passen ohne Scrollen', () {
+      final s = passendeSkala(
+        zeilen: 14,
+        anzahl: 2,
+        breite: 1100,
+        hoehe: 680,
+      );
+      expect(s, lessThan(1));
+      expect(kopfHoehe + 16 + zeilenAbstand * 14, greaterThan(680));
+      expect((kopfHoehe + 16 + zeilenAbstand * 14) * s, lessThanOrEqualTo(680.01));
+    });
+
+    test('nie größer als 1, nie kleiner als 0,3', () {
+      expect(passendeSkala(zeilen: 2, anzahl: 1, breite: 2000, hoehe: 2000), 1);
+      expect(passendeSkala(zeilen: 14, anzahl: 5, breite: 300, hoehe: 100), 0.3);
+    });
+  });
+
   group('Zugkarte', () {
     test('Farbe nach Tätigkeit', () {
       const z = Zug(id: 1, nummer: 60415);
