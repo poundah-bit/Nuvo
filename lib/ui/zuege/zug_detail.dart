@@ -92,16 +92,27 @@ class _ZugAnsicht extends StatelessWidget {
       ),
     );
     if (ziel == null || !context.mounted) return;
-    final vorher = await mitFehlerMeldung(
+    final ergebnis = await mitFehlerMeldung(
       context,
       () => repo.verschiebe(zug.id!, ziel.$1),
     );
-    if (vorher == null || !context.mounted) return;
+    if (ergebnis == null || !context.mounted) return;
+    final vorher = ergebnis.vorher;
+    final sperrung = ergebnis.sperrung;
+    final schema = Theme.of(context).colorScheme;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('${vorher.kurz} verschoben'),
+          // Gesperrtes Gleis: erlaubt, aber mit deutlichem Warnhinweis.
+          backgroundColor: sperrung == null ? null : schema.error,
+          duration: Duration(seconds: sperrung == null ? 4 : 8),
+          content: Text(
+            sperrung == null
+                ? '${vorher.kurz} verschoben'
+                : 'Achtung: Gleis gesperrt (${sperrung.art.code})! '
+                      '${vorher.kurz} trotzdem verschoben.',
+          ),
           action: SnackBarAction(
             label: 'Rückgängig',
             onPressed: () => repo.macheRueckgaengig(vorher),
@@ -148,7 +159,7 @@ class _ZugAnsicht extends StatelessWidget {
           ],
         ),
         if (zug.gleisId != null ||
-            zug.wirdNummer != null ||
+            zug.wird.isNotEmpty ||
             zug.warText.isNotEmpty) ...[
           const SizedBox(height: 8),
           Wrap(
@@ -160,10 +171,10 @@ class _ZugAnsicht extends StatelessWidget {
                   'steht: ${daten.bahnhoefe[g.bahnhofId]?.kurzname ?? '?'} '
                   'Gl. ${g.nummer}',
                 ),
-              if (zug.wirdNummer != null)
+              for (final w in zug.wird)
                 Marke(
-                  'wird ${zug.art.code} ${zug.wirdNummer} ab '
-                  '${daten.bahnhoefe[zug.wirdAbBahnhofId]?.kurzname ?? '?'}',
+                  'wird ${zug.art.code} ${w.nummer} ab '
+                  '${daten.bahnhoefe[w.bahnhofId]?.kurzname ?? '?'}',
                   farbe: Theme.of(context).colorScheme.primaryContainer,
                 ),
               if (zug.warText.isNotEmpty) Text(zug.warText),

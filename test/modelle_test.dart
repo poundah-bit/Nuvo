@@ -356,14 +356,18 @@ void main() {
         id: 1,
         nummer: 55509,
         gleisId: 4,
-        wirdNummer: 55511,
-        wirdAbBahnhofId: 2,
+        gleisPosition: 2,
+        wird: [Nummernwechsel(55511, 2), Nummernwechsel(55513, 3)],
         vorherigeNummern: [60415],
       );
       final z2 = Zug.fromMap(z.toMap());
       expect(z2.gleisId, 4);
-      expect(z2.wirdNummer, 55511);
-      expect(z2.wirdAbBahnhofId, 2);
+      expect(z2.gleisPosition, 2);
+      expect(z2.wird, [
+        const Nummernwechsel(55511, 2),
+        const Nummernwechsel(55513, 3),
+      ]);
+      expect(Nummernwechsel.dekodiere('x@1;5@2'), [const Nummernwechsel(5, 2)]);
       expect(z2.vorherigeNummern, [60415]);
       expect(z2.warText, 'war Z 60415');
       expect(const Zug(nummer: 1).warText, '');

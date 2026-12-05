@@ -57,9 +57,10 @@ const List<String> schemaV1 = [
     abgestellt_am INTEGER,
     -- aktueller Standort (Gleis); Bahnhof ergibt sich aus dem Gleis
     gleis_id INTEGER REFERENCES gleis(id) ON DELETE SET NULL,
-    -- "wird Z 55509 ab BHG": künftige Nummer und Bahnhof des Wechsels
-    wird_nummer INTEGER CHECK (wird_nummer IS NULL OR wird_nummer BETWEEN 1 AND 99999),
-    wird_ab_bahnhof_id INTEGER REFERENCES bahnhof(id) ON DELETE SET NULL,
+    -- Reihenfolge auf dem Gleis, von links nach rechts im Gleisbild
+    gleis_position INTEGER NOT NULL DEFAULT 0,
+    -- künftige Nummern nacheinander, "55509@3;55511@5" (Nummer@Bahnhof-Id)
+    wird TEXT NOT NULL DEFAULT '',
     -- frühere Nummern, älteste zuerst, kommagetrennt
     vorherige_nummern TEXT NOT NULL DEFAULT '',
     besonderheiten TEXT NOT NULL DEFAULT '',

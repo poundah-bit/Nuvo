@@ -13,6 +13,17 @@ class DatenFehler implements Exception {
   String toString() => meldung;
 }
 
+/// Ergebnis von [ZugInfoRepository.verschiebe].
+class Verschiebung {
+  const Verschiebung(this.vorher, this.sperrung);
+
+  /// Zustand vor dem Verschieben (für Rückgängig).
+  final Zug vorher;
+
+  /// Aktive Sperrung auf dem Zielgleis, für einen Warnhinweis; sonst null.
+  final Sperrung? sperrung;
+}
+
 /// Zugriff auf die lokale SQLite-Datenbank.
 ///
 /// Alle schreibenden Methoden benachrichtigen Zuhörer, damit Listen sich
@@ -210,12 +221,9 @@ class ZugInfoRepository extends ChangeNotifier {
     if (z.nummer != null && !Grenzen.istGueltigeZugnummer(z.nummer)) {
       throw DatenFehler('Nummer muss zwischen 1 und 99999 liegen');
     }
-    if (z.wirdNummer != null) {
-      if (!Grenzen.istGueltigeZugnummer(z.wirdNummer)) {
+    for (final w in z.wird) {
+      if (!Grenzen.istGueltigeZugnummer(w.nummer)) {
         throw DatenFehler('Künftige Nummer muss zwischen 1 und 99999 liegen');
-      }
-      if (z.wirdAbBahnhofId == null) {
-        throw DatenFehler('Bitte den Bahnhof für die neue Nummer wählen');
       }
     }
     if (z.ziel.isNotEmpty && !Grenzen.istGueltigesKuerzel(z.ziel)) {
@@ -239,11 +247,16 @@ class ZugInfoRepository extends ChangeNotifier {
   /// Verschiebt einen Zug (oder RAbt/Wg) auf ein anderes Gleis, auch in
   /// einen anderen Bahnhof (Drag & Drop). [gleisId] null = kein Standort.
   ///
-  /// Hat der Zug einen "wird"-Hinweis für den Zielbahnhof, wechselt die
-  /// Nummer; die alte kommt in [Zug.vorherigeNummern].
-  /// Gibt den Zustand vorher zurück, für [macheRueckgaengig].
-  Future<Zug> verschiebe(int zugId, int? gleisId) async {
+  /// Der Eintrag kommt ans rechte Ende des Gleises. Hat der Zug einen
+  /// "wird"-Hinweis für den Zielbahnhof, wechselt die Nummer; die alte kommt
+  /// in [Zug.vorherigeNummern], der Hinweis und alle davor entfallen.
+  ///
+  /// Gesperrte Gleise blockieren nicht; [Verschiebung.sperrung] meldet die
+  /// aktive Sperrung für einen Warnhinweis. [Verschiebung.vorher] ist der
+  /// Zustand vorher, für [macheRueckgaengig].
+  Future<Verschiebung> verschiebe(int zugId, int? gleisId) async {
     late Zug vorher;
+    Sperrung? sperrung;
     await _db.transaction((txn) async {
       final rows = await txn.query('zug', where: 'id = ?', whereArgs: [zugId]);
       if (rows.isEmpty) throw DatenFehler('Eintrag nicht gefunden');
@@ -259,10 +272,26 @@ class ZugInfoRepository extends ChangeNotifier {
         bahnhofId = g.first['bahnhof_id'] as int;
       }
       final werte = <String, Object?>{'gleis_id': gleisId};
-      final neu = vorher.wirdNummer;
-      if (neu != null &&
-          bahnhofId != null &&
-          vorher.wirdAbBahnhofId == bahnhofId) {
+      if (gleisId != null && gleisId != vorher.gleisId) {
+        final r = await txn.rawQuery(
+          'SELECT COALESCE(MAX(gleis_position), -1) + 1 AS p FROM zug '
+          'WHERE gleis_id = ? AND id != ?',
+          [gleisId, zugId],
+        );
+        werte['gleis_position'] = r.first['p'] as int;
+        final sp = await txn.query(
+          'sperrung',
+          where: "aktiv = 1 AND ort = 'BAHNHOFSGLEIS' AND gleis_id = ?",
+          whereArgs: [gleisId],
+          limit: 1,
+        );
+        if (sp.isNotEmpty) sperrung = Sperrung.fromMap(sp.first);
+      }
+      final index = bahnhofId == null
+          ? -1
+          : vorher.wird.indexWhere((w) => w.bahnhofId == bahnhofId);
+      if (index >= 0) {
+        final neu = vorher.wird[index].nummer;
         final belegt = await txn.query(
           'zug',
           where: 'art = ? AND nummer = ? AND id != ?',
@@ -275,8 +304,7 @@ class ZugInfoRepository extends ChangeNotifier {
         }
         werte.addAll({
           'nummer': neu,
-          'wird_nummer': null,
-          'wird_ab_bahnhof_id': null,
+          'wird': Nummernwechsel.kodiere(vorher.wird.sublist(index + 1)),
           'vorherige_nummern': [
             ...vorher.vorherigeNummern,
             ?vorher.nummer,
@@ -286,7 +314,22 @@ class ZugInfoRepository extends ChangeNotifier {
       await txn.update('zug', werte, where: 'id = ?', whereArgs: [zugId]);
     });
     notifyListeners();
-    return vorher;
+    return Verschiebung(vorher, sperrung);
+  }
+
+  /// Ändert die Reihenfolge der Einträge auf einem Gleis (links nach rechts).
+  Future<void> ordneAufGleis(List<int> zugIds) async {
+    final batch = _db.batch();
+    for (var i = 0; i < zugIds.length; i++) {
+      batch.update(
+        'zug',
+        {'gleis_position': i},
+        where: 'id = ?',
+        whereArgs: [zugIds[i]],
+      );
+    }
+    await batch.commit(noResult: true);
+    notifyListeners();
   }
 
   /// Stellt einen Zug genau so wieder her, wie [verschiebe] ihn vorher
@@ -303,7 +346,7 @@ class ZugInfoRepository extends ChangeNotifier {
       '''
       SELECT z.* FROM zug z JOIN gleis g ON g.id = z.gleis_id
       WHERE g.bahnhof_id = ?
-      ORDER BY g.nummer, z.id
+      ORDER BY g.nummer, z.gleis_position, z.id
       ''',
       [bahnhofId],
     );

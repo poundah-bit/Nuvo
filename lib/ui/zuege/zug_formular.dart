@@ -38,10 +38,13 @@ class _ZugFormularState extends State<ZugFormular> {
     text: widget.zug?.wagennummer ?? '',
   );
   late DateTime? _abgestelltAm = widget.zug?.abgestelltAm;
-  late final _wirdNummer = TextEditingController(
-    text: widget.zug?.wirdNummer?.toString() ?? '',
-  );
-  late int? _wirdAbBahnhofId = widget.zug?.wirdAbBahnhofId;
+  // Künftige Nummern nacheinander: je Zeile Nummernfeld + Bahnhof.
+  late final List<(TextEditingController, int?)> _wird = [
+    for (final w in widget.zug?.wird ?? const <Nummernwechsel>[])
+      (TextEditingController(text: '${w.nummer}'), w.bahnhofId),
+  ];
+  // Entfernte Felder erst beim Schließen freigeben (noch im Widget-Baum).
+  final List<TextEditingController> _entfernt = [];
   List<Bahnhof> _bahnhoefe = const [];
 
   @override
@@ -66,7 +69,12 @@ class _ZugFormularState extends State<ZugFormular> {
     _anzahl.dispose();
     _laenge.dispose();
     _wagennummer.dispose();
-    _wirdNummer.dispose();
+    for (final (c, _) in _wird) {
+      c.dispose();
+    }
+    for (final c in _entfernt) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -106,14 +114,20 @@ class _ZugFormularState extends State<ZugFormular> {
     setState(() => _speichert = true);
     final repo = RepoScope.of(context);
     final istWagen = _art == Einheitsart.wagen;
-    final wird = istWagen ? null : int.tryParse(_wirdNummer.text.trim());
+    final wird = istWagen
+        ? const <Nummernwechsel>[]
+        : [
+            for (final (c, bahnhofId) in _wird)
+              if (int.tryParse(c.text.trim()) case final n?)
+                if (bahnhofId != null) Nummernwechsel(n, bahnhofId),
+          ];
     final alt = widget.zug;
     final zug = Zug(
       id: alt?.id,
       gleisId: alt?.gleisId,
       vorherigeNummern: alt?.vorherigeNummern ?? const [],
-      wirdNummer: wird,
-      wirdAbBahnhofId: wird == null ? null : _wirdAbBahnhofId,
+      gleisPosition: alt?.gleisPosition ?? 0,
+      wird: wird,
       art: _art,
       nummer: int.tryParse(_nummer.text.trim()),
       richtung: _art.hatRichtung ? _richtung : null,
@@ -192,42 +206,59 @@ class _ZugFormularState extends State<ZugFormular> {
             ],
           ),
         ],
-        if (_art != Einheitsart.wagen)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 240,
-                child: ZahlFeld(
-                  controller: _wirdNummer,
-                  label: 'wird ${_art.code} … (optional)',
-                  maxStellen: 5,
-                  validator: (v) => Pruefe.zugnummer(v, pflicht: false),
-                  onChanged: (_) => setState(() {}),
+        if (_art != Einheitsart.wagen) ...[
+          Text('Künftige Nummern (nacheinander)', style: ueberschrift),
+          for (var i = 0; i < _wird.length; i++)
+            Row(
+              key: ObjectKey(_wird[i].$1),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 220,
+                  child: ZahlFeld(
+                    controller: _wird[i].$1,
+                    label: 'wird ${_art.code}',
+                    maxStellen: 5,
+                    validator: (v) => Pruefe.zugnummer(v),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: DropdownButtonFormField<int>(
-                  key: ValueKey('wird-ab-${_bahnhoefe.length}'),
-                  initialValue: _bahnhoefe.any((b) => b.id == _wirdAbBahnhofId)
-                      ? _wirdAbBahnhofId
-                      : null,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'ab Bahnhof'),
-                  items: [
-                    for (final b in _bahnhoefe)
-                      DropdownMenuItem(value: b.id, child: Text(b.kurzname)),
-                  ],
-                  validator: (v) =>
-                      _wirdNummer.text.trim().isNotEmpty && v == null
-                      ? 'Bahnhof wählen'
-                      : null,
-                  onChanged: (id) => setState(() => _wirdAbBahnhofId = id),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: DropdownButtonFormField<int>(
+                    key: ValueKey('wird-$i-${_bahnhoefe.length}'),
+                    initialValue: _bahnhoefe.any((b) => b.id == _wird[i].$2)
+                        ? _wird[i].$2
+                        : null,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'ab Bahnhof'),
+                    items: [
+                      for (final b in _bahnhoefe)
+                        DropdownMenuItem(value: b.id, child: Text(b.kurzname)),
+                    ],
+                    validator: (v) => v == null ? 'Bahnhof wählen' : null,
+                    onChanged: (id) =>
+                        setState(() => _wird[i] = (_wird[i].$1, id)),
+                  ),
                 ),
+                IconButton(
+                  tooltip: 'Entfernen',
+                  icon: const Icon(Icons.close),
+                  onPressed: () =>
+                      setState(() => _entfernt.add(_wird.removeAt(i).$1)),
+                ),
+              ],
+            ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: () => setState(
+                () => _wird.add((TextEditingController(), null)),
               ),
-            ],
+              icon: const Icon(Icons.add),
+              label: const Text('„wird …“ hinzufügen'),
+            ),
           ),
+        ],
         if (alt != null && alt.warText.isNotEmpty)
           Text(alt.warText, style: ueberschrift),
         if (_art == Einheitsart.wagen) ...[

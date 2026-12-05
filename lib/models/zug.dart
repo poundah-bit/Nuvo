@@ -20,8 +20,8 @@ class Zug {
     this.wagennummer = '',
     this.abgestelltAm,
     this.gleisId,
-    this.wirdNummer,
-    this.wirdAbBahnhofId,
+    this.gleisPosition = 0,
+    this.wird = const [],
     this.vorherigeNummern = const [],
     this.besonderheiten = const <Besonderheit>{},
     this.bemerkung = '',
@@ -53,10 +53,13 @@ class Zug {
   /// Gleis, auf dem die Einheit gerade steht (optional).
   final int? gleisId;
 
-  /// Künftige Nummer ("wird Z 55509 ab BHG"). Wird der Zug in den Bahnhof
-  /// [wirdAbBahnhofId] verschoben, wechselt die Nummer automatisch.
-  final int? wirdNummer;
-  final int? wirdAbBahnhofId;
+  /// Reihenfolge auf dem Gleis (links nach rechts); mehrere Einträge je Gleis
+  /// sind erlaubt, auch gemischt (Z, RAbt, Wg).
+  final int gleisPosition;
+
+  /// Künftige Nummern nacheinander ("wird Z 55509 ab BHG, dann Z 55511 ab
+  /// BNY"). Kommt der Zug im jeweiligen Bahnhof an, wechselt die Nummer.
+  final List<Nummernwechsel> wird;
 
   /// Frühere Nummern, älteste zuerst (z. B. für "war Z 60415").
   final List<int> vorherigeNummern;
@@ -118,8 +121,8 @@ class Zug {
     art: art,
     nummer: nummer ?? this.nummer,
     gleisId: gleisId,
-    wirdNummer: wirdNummer,
-    wirdAbBahnhofId: wirdAbBahnhofId,
+    gleisPosition: gleisPosition,
+    wird: wird,
     vorherigeNummern: vorherigeNummern,
     richtung: richtung,
     ziel: ziel,
@@ -146,8 +149,8 @@ class Zug {
         ? abgestelltAm?.millisecondsSinceEpoch
         : null,
     'gleis_id': gleisId,
-    'wird_nummer': wirdNummer,
-    'wird_ab_bahnhof_id': wirdNummer == null ? null : wirdAbBahnhofId,
+    'gleis_position': gleisPosition,
+    'wird': Nummernwechsel.kodiere(wird),
     'vorherige_nummern': vorherigeNummern.join(','),
     'besonderheiten': Besonderheit.kodiere(besonderheiten),
     'bemerkung': bemerkung,
@@ -167,8 +170,8 @@ class Zug {
         ? null
         : DateTime.fromMillisecondsSinceEpoch(m['abgestellt_am'] as int),
     gleisId: m['gleis_id'] as int?,
-    wirdNummer: m['wird_nummer'] as int?,
-    wirdAbBahnhofId: m['wird_ab_bahnhof_id'] as int?,
+    gleisPosition: (m['gleis_position'] as int?) ?? 0,
+    wird: Nummernwechsel.dekodiere(m['wird'] as String?),
     vorherigeNummern: [
       for (final t in ((m['vorherige_nummern'] as String?) ?? '').split(','))
         ?int.tryParse(t.trim()),
@@ -337,4 +340,35 @@ class Halt {
     neueZugnummer: m['neue_zugnummer'] as int?,
     bemerkung: (m['bemerkung'] as String?) ?? '',
   );
+}
+
+/// Ein geplanter Nummernwechsel: "wird [nummer] ab [bahnhofId]".
+class Nummernwechsel {
+  const Nummernwechsel(this.nummer, this.bahnhofId);
+
+  final int nummer;
+  final int bahnhofId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Nummernwechsel &&
+      other.nummer == nummer &&
+      other.bahnhofId == bahnhofId;
+
+  @override
+  int get hashCode => Object.hash(nummer, bahnhofId);
+
+  /// "55509@3;55511@5"
+  static String kodiere(List<Nummernwechsel> liste) =>
+      liste.map((w) => '${w.nummer}@${w.bahnhofId}').join(';');
+
+  static List<Nummernwechsel> dekodiere(String? text) {
+    if (text == null || text.trim().isEmpty) return const [];
+    return [
+      for (final teil in text.split(';'))
+        if (teil.split('@') case [final n, final b]
+            when int.tryParse(n) != null && int.tryParse(b) != null)
+          Nummernwechsel(int.parse(n), int.parse(b)),
+    ];
+  }
 }
