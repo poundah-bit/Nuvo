@@ -5,6 +5,7 @@ import '../data/repository.dart';
 import 'archiv/archiv_seite.dart';
 import 'bahnhoefe/bahnhoefe_seite.dart';
 import 'sperrungen/sperrungen_seite.dart';
+import 'uebersicht/uebersicht_seite.dart';
 import 'widgets/repo_scope.dart';
 import 'zuege/zuege_seite.dart';
 
@@ -64,7 +65,7 @@ class ZugInfoApp extends StatelessWidget {
   }
 }
 
-/// Navigation zwischen Zügen, Bahnhöfen und Sperrungen.
+/// Navigation zwischen Übersicht, Zügen, Bahnhöfen, Sperrungen und Archiv.
 class Hauptrahmen extends StatefulWidget {
   const Hauptrahmen({super.key});
 
@@ -76,6 +77,7 @@ class _HauptrahmenState extends State<Hauptrahmen> {
   int _index = 0;
 
   static const _ziele = [
+    (Icons.view_quilt_outlined, Icons.view_quilt, 'Übersicht'),
     (Icons.train_outlined, Icons.train, 'Züge & Wg'),
     (Icons.location_city_outlined, Icons.location_city, 'Bahnhöfe'),
     (Icons.block_outlined, Icons.block, 'Sperrungen'),
@@ -85,6 +87,7 @@ class _HauptrahmenState extends State<Hauptrahmen> {
   @override
   Widget build(BuildContext context) {
     const seiten = [
+      UebersichtSeite(),
       ZuegeSeite(),
       BahnhoefeSeite(),
       SperrungenSeite(),
